@@ -27,6 +27,8 @@ else:
     state.set_me(_who if _who.get("signed_in") else None)
     if state.me():
         legal.refresh_soon()
+from . import lifetime  # $34 lifetime gate: free until the App Secret stripe_secret_key is set
+lifetime.handle_return()
 router.start()
 _html = window.document.documentElement
 if _html is not None:

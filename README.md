@@ -48,6 +48,14 @@ Click **Publish This App**, and you will see that your app has been deployed at 
 
 That's it - **your app is now online**. Click the link and try it!
 
+## Lifetime access ($34)
+
+The shared $34 lifetime gate is wired in (`server_code/Lifetime.py`, `client_code/lifetime.py`, `Dialogs/LifetimeOffer`,
+`Dialogs/LifetimeSales`, wording in `server_code/lifetime_config.py`), but **nothing is gated**: the whole game stays
+free. The planned extras (extra level packs, sharing your own builder levels) don't exist yet; when one is built, gate
+it as the skill's recipe says and list it in `PAID`. The gate is off until the App Secret `stripe_secret_key` is set
+(`APP_MAKER/money/lifetime/STRIPE_SETUP.md`). Admin (Level Builder) -> Lifetime sales lists purchases and gives free access.
+
 ## About Anvil
 
 If you’re new to Anvil, welcome! Anvil is a platform for building full-stack web apps with nothing but Python. No need to wrestle with JS, HTML, CSS, Python, SQL and all their frameworks – just build it all in Python.

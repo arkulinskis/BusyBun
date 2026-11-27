@@ -50,6 +50,11 @@ class Admin(AdminTemplate):
         self.dom_nodes["fb_count"].hidden = not n
 
     # ---- sign in card
+    @handle("lifetime_button", "click")
+    def lifetime_button_click(self, **event_args):
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        alert(LifetimeSales(), buttons=[], role="app-dialog", large=True)
+
     @handle("signin_button", "click")
     def signin_button_click(self, **event_args):
         flows.sign_in("login")

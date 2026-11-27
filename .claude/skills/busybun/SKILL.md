@@ -190,6 +190,8 @@ tools/              check.py, assets.py, ui_test.py + ui/smoke.js, gen_levels.py
 
 ## Recipes
 
+- **Gate a paid extra ($34 lifetime, branch `lifetime-34` until merged; nothing is gated yet, the game stays free):** client `from ... import lifetime` + `if not lifetime.gate("Extra levels"): return`; server `from . import Lifetime` + `if not Lifetime.unlocked(user): raise anvil.server.PermissionDenied(Lifetime.LOCKED_MESSAGE)`; list it in `PAID` in `server_code/lifetime_config.py`. Free until the App Secret `stripe_secret_key` is set.
+
 - **New ingredient/recipe/hat/badge:** Catalog.py (badge logic in `Game.check_badges`, progress bars for count badges in
   `Items/BadgeCard` COUNTS; hat drawing in `Art.drawHat`).
 - **New tile:** Catalog.TILES + `Art.drawTile` (+ `Art.SOLID` if solid) + engine behaviour.
