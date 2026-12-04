@@ -188,8 +188,8 @@
   /* Real music: Audiio tracks streamed by ArkMusic (the ark-music block above). The synth tune is the fallback
      when the files can't load. Track list: APP_MAKER/media/manifest.json. */
   var TRACKS = {
-    menu: ['dont-stress-out'], upbeat: ['dont-stress-out', 'my-love-for-you'], calm: ['bright-road', 'toulouse'],
-    cellar: ['spiralis'], dragon: ['dark-terrain']
+    menu: ['dont-stress-out', 'a-boy-and-his-friends'], upbeat: ['dont-stress-out', 'my-love-for-you', 'gaming-of-the-shrew', 'game-time'], calm: ['bright-road', 'toulouse', 'a-moment', 'coming-home'],
+    cellar: ['spiralis', 'the-labyrinth'], dragon: ['dark-terrain', 'waging-war']
   };
   var MOOD_TRACKS = { menu: 'menu', garden: 'calm', lake: 'calm', harbour: 'calm', frost: 'calm', terrace: 'calm', cellar: 'cellar', dragon: 'dragon' };
   Sound.tracksFor = function (mood) { return TRACKS[MOOD_TRACKS[mood] || 'upbeat']; };
