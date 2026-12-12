@@ -788,7 +788,8 @@ def min_time(data, perks=None):
         return hit
     try:
         out = max(3.0, _min_time(data, perks))
-    except Exception:
+    except Exception as e:
+        print("min_time failed, using the 3-second floor: %r" % (e,))
         out = 3.0  # damaged data: only the old 3-second floor
     if len(_FLOORS) > 400:
         _FLOORS.clear()

@@ -122,6 +122,8 @@ class Admin(AdminTemplate):
 
     # ---- players
     def _players(self, r):
+        if r and r.get("ok") is False and r.get("error"):
+            state.toast(r["error"], "error")
         rows = (r or {}).get("players") or []
         self.players_panel.items = [dict(p, host=self) for p in rows]
         self.no_players.visible = not rows
