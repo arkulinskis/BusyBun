@@ -4,6 +4,7 @@ from ._anvil_designer import LandingTemplate
 from ... import auth, bun, flows, router, state
 
 YT_VIDEO = bun.YT_VIDEO  # "mFIuuENN_nI": the Busy Bun video on the Addanapp YouTube channel
+YT_HOWTO = "ZsSHObO85vU"  # the step-by-step Busy Bun how-to video
 
 
 def _guest_played():
@@ -17,7 +18,7 @@ def _guest_played():
 
 class Landing(LandingTemplate):
     """The title screen (# and #landing): the bun, Play / Continue as guest / Sign in, the Daily Dish link, then the
-    Watch section (the YouTube video, nothing loads before the click) and the footer. A brand-new player's Play goes
+    Watch section (the pitch and how-to YouTube videos, nothing loads before the click) and the footer. A brand-new player's Play goes
     straight into level 1 (its start card shows the controls); the map comes after the first win."""
 
     def __init__(self, args=(), **properties):
@@ -32,6 +33,7 @@ class Landing(LandingTemplate):
         hat = (bun.st["progress"] or {}).get("hat") if bun.st["loaded"] else None
         self.hero.show(hat or bun.get("bb.lastHat", "none"), 190)
         self.dom_nodes["yt_cover"].addEventListener("click", self._play_video)
+        self.dom_nodes["yt_cover_howto"].addEventListener("click", self._play_howto)
         bun.music("menu")
 
     def _play_video(self, event):
@@ -40,6 +42,14 @@ class Landing(LandingTemplate):
         self.dom_nodes["yt_frame"].innerHTML = (
             '<iframe src="https://www.youtube-nocookie.com/embed/' + YT_VIDEO + '?autoplay=1&rel=0&playsinline=1" '
             'title="Busy Bun video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen '
+            'referrerpolicy="strict-origin-when-cross-origin"></iframe>')
+
+    def _play_howto(self, event):
+        """Same for the how-to video."""
+        bun.stop_music()
+        self.dom_nodes["yt_frame_howto"].innerHTML = (
+            '<iframe src="https://www.youtube-nocookie.com/embed/' + YT_HOWTO + '?autoplay=1&rel=0&playsinline=1" '
+            'title="Busy Bun how-to video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen '
             'referrerpolicy="strict-origin-when-cross-origin"></iframe>')
 
     def _play(self):
