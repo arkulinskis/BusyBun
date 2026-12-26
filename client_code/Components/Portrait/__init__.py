@@ -19,6 +19,10 @@ class Portrait(PortraitTemplate):
             self._size = size
         self._draw(opts)
 
+    def me(self, size=None, opts=None):
+        """The player's own bun, with hat and costume."""
+        self.show((bun.st["progress"] or {}).get("hat"), size, dict(opts or {}, costume=bun.costume()))
+
     def _draw(self, opts=None):
         if self._ready:
             bun.put_portrait(self.dom_nodes["box"], int(self._size or 56), self._hat, opts)

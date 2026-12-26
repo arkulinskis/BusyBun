@@ -18,7 +18,7 @@ class RoadNode(RoadNodeTemplate):
         cls = "locked" if not unl else "perfect" if n == 3 else "done" if rec["stars"][0] else ""
         if key == self.item["nxt"]:
             cls += " next"
-            bun.put_portrait(dn["me"], 56, bun.st["progress"].get("hat"))
+            bun.put_me(dn["me"], 56)
         else:
             dn["me"].hidden = True
         dn["node"].className = "g-node " + cls
@@ -29,6 +29,8 @@ class RoadNode(RoadNodeTemplate):
             dn["tag"].textContent, dn["tag"].title = "👑", "Boss level"
         elif info["bonus"]:
             dn["tag"].textContent, dn["tag"].title = "🎁", "Bonus round"
+        elif bun.skipped(key):
+            dn["tag"].textContent, dn["tag"].title = "⏭", "Skipped: still waiting for you"
         else:
             dn["tag"].hidden = True
         dn["chop"].hidden = not (info["chop"] and rec.get("chop"))

@@ -71,13 +71,16 @@ class Admin(AdminTemplate):
     def _show_tab(self, tab):
         self._tab = tab
         for name, el in (("levels", self.tab_levels), ("territories", self.tab_territories), ("players", self.tab_players),
-                         ("feedback", self.tab_feedback)):
+                         ("made", self.tab_made), ("feedback", self.tab_feedback)):
             el.classes["on"] = name == tab
             state.set_attr(el, "aria-pressed", "true" if name == tab else "false")
         self.levels_box.visible = tab == "levels"
         self.terr_box.visible = tab == "territories"
         self.players_box.visible = tab == "players"
         self.fb_box.visible = tab == "feedback"
+        self.made_box.visible = tab == "made"
+        if tab == "made":
+            self._made(bun.call("admin_made_levels"))
         if tab == "levels":
             self.builder.start(self.data)
         elif tab == "territories":
@@ -154,6 +157,19 @@ class Admin(AdminTemplate):
 
     def feedback_call(self, fn, *args):
         self._feedback(bun.call(fn, *(list(args) + [self._fb_filter or None])))
+
+    def _made(self, rows):
+        rows = rows if isinstance(rows, list) else []
+        self.made_panel.items = [dict(r, host=self) for r in rows]
+        self.no_made.visible = not rows
+
+    def made_set(self, tok, action):
+        self._made(bun.call("admin_made_set", tok, action))
+
+    @handle("sales_button", "click")
+    def sales_button_click(self, **event_args):
+        from ...Dialogs.LifetimeSales import LifetimeSales
+        alert(LifetimeSales(), buttons=[], large=True, role="app-dialog")
 
     def _filter(self, f):
         self._fb_filter = f

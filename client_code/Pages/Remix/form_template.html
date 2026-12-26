@@ -1,0 +1,28 @@
+<anvil-form layout="BusyBun.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="g-page">
+      <div class="g-banner" anvil:name="empty_box">There is no remix right now. The levels need the internet once.</div>
+      <div anvil:name="remix_part">
+        <div class="g-h"><div><h1 class="g-h1" anvil:dom-node="title">Weekly remix</h1><p>An old level, one funny rule, the same for everybody.</p></div></div>
+        <div class="nd-bb-split">
+          <div class="nd-bb-thumb-w"><anvil-component type="BusyBun.Components.LevelThumb" name="thumb"></anvil-component></div>
+          <div>
+            <div class="nd-bb-ruleline"><span class="bb-emoji" aria-hidden="true" anvil:dom-node="rule_em"></span><div><h2 anvil:dom-node="rule_name"></h2><p anvil:dom-node="rule_desc"></p></div></div>
+            <p class="g-strong"><span anvil:dom-node="where"></span>: <span anvil:dom-node="lvname"></span></p>
+            <anvil-component type="RepeatingPanel" name="goals_panel" prop:item_template="BusyBun.Items.Goal" prop:role='["g-goals"]'></anvil-component>
+            <div class="g-row nd-bb-left"><anvil-component type="Button" name="play_button" prop:text="▶ Play the remix" prop:role='["bb-btn", "big", "red"]'></anvil-component></div>
+            <p class="g-strong" anvil:dom-node="best"></p>
+            <p anvil:dom-node="left"></p>
+          </div>
+        </div>
+        <h2 class="nd-bb-h2">This week's top buns</h2>
+        <div class="g-board">
+          <div class="g-brow hd"><span>#</span><span>Bun</span><span>Time</span></div>
+          <anvil-component type="RepeatingPanel" name="board_panel" prop:item_template="BusyBun.Items.BoardRow"></anvil-component>
+        </div>
+        <div class="g-guestbar" anvil:name="guestbar"><span class="grow">Create a free account to get on this week's board.</span>
+          <anvil-component type="Button" name="save_button" prop:text="Create free account" prop:role='["bb-btn", "small", "green"]'></anvil-component></div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

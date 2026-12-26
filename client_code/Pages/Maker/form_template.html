@@ -1,0 +1,23 @@
+<anvil-form layout="BusyBun.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="g-page">
+      <div class="g-h"><div><h1 class="g-h1">Make a level</h1><p>Paint a kitchen, hide some food, add a pest or two. Then finish it yourself and send it to a friend.</p></div></div>
+      <div class="nd-bb-maker" anvil:dom-node="editor"></div>
+      <p class="nd-bb-todo" role="status" anvil:dom-node="todo"></p>
+      <div class="nd-bb-makebar">
+        <label class="bb-field"><span>Name</span><anvil-component type="TextBox" name="name_box" prop:placeholder="The Sneaky Pantry"></anvil-component></label>
+        <label class="bb-field"><span>Look</span><anvil-component type="DropDown" name="theme_pick"></anvil-component></label>
+        <anvil-component type="Button" name="test_button" prop:text="▶ Play it yourself" prop:role='["bb-btn", "red"]'></anvil-component>
+        <anvil-component type="Button" name="share_button" prop:text="📤 Get a link" prop:role='["bb-btn", "jade"]'></anvil-component>
+      </div>
+      <div class="nd-bb-made" anvil:name="done_part">
+        <h2>Your level is out!</h2><p class="nd-bb-link" anvil:dom-node="link"></p>
+        <p>Only people with this link can open it. It shows the level's name and your time, nothing about you.</p>
+        <anvil-component type="Button" name="send_button" prop:text="📤 Send it" prop:role='["bb-btn", "red"]'></anvil-component>
+      </div>
+      <div anvil:name="mine_part"><h2 class="nd-bb-h2">Levels you shared</h2>
+        <anvil-component type="RepeatingPanel" name="mine_panel" prop:item_template="BusyBun.Items.MadeLink"></anvil-component></div>
+      <div class="g-playpage nd-bb-over" anvil:name="stage_box"><anvil-component type="BusyBun.Components.Stage" name="stage"></anvil-component></div>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -1,7 +1,8 @@
 from anvil import *
 
 from ._anvil_designer import ShopTemplate
-from ... import bun, router
+from ... import Catalog as C
+from ... import bun, flows, lifetime, router, state
 
 
 class Shop(ShopTemplate):
@@ -18,6 +19,35 @@ class Shop(ShopTemplate):
             bought = market.get("bought") or [] if market.get("day") == st["today"] else []
             self.market_panel.items = [{"o": o, "bought": o["id"] in bought, "host": self} for o in st["market"]]
             self.hats_panel.items = [{"h": h, "host": self} for h in st["catalog"]["hats"]]
+            self.draw_costumes()
+
+    def draw_costumes(self):
+        """The Play Pass costumes: looks only. Free to wear while no payment is set up."""
+        self._open = lifetime.unlocked()
+        on = bun.costume()
+        none = {"key": "none", "name": "No costume", "desc": "Just you."}
+        self.costumes_panel.items = [{"c": c, "on": c["key"] == on, "open": self._open, "host": self} for c in [none] + C.COSTUMES]
+        text = "Looks only: no extra speed, hearts or coins. "
+        if not lifetime.gate_on():
+            text += "Every costume is free to try until the Play Pass opens."
+        elif self._open:
+            text += "Your Play Pass covers them all."
+        else:
+            text += "All eight come with the Play Pass: $%s once, bought by a grown-up. Everything else stays free." % lifetime.status().get("price", 5)
+        self.dom_nodes["costume_note"].textContent = text
+
+    def wear_costume(self, key):
+        if key != "none" and not self._open:
+            if bun.st["guest"]:
+                state.toast("The Play Pass belongs to an account. Ask a grown-up to create one first.")
+                flows.sign_in("signup")
+                return
+            lifetime.offer()
+            return
+        r = bun.act("wear_costume", key)
+        if r and r.get("ok"):
+            bun.sfx("unlock")
+        router.show()
 
     def buy(self, offer_id):
         r = bun.act("buy_market", offer_id)

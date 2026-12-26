@@ -20,10 +20,12 @@
         <button type="button" anvil:name="tab_levels" data-tab="levels" anvil:on-dom:click="self.tab_click">🗺️ Levels</button>
         <button type="button" anvil:name="tab_territories" data-tab="territories" anvil:on-dom:click="self.tab_click">🏮 Territories</button>
         <button type="button" anvil:name="tab_players" data-tab="players" anvil:on-dom:click="self.tab_click">👥 Players</button>
+        <button type="button" anvil:name="tab_made" data-tab="made" anvil:on-dom:click="self.tab_click">🚩 Made levels</button>
         <button type="button" anvil:name="tab_feedback" data-tab="feedback" anvil:on-dom:click="self.tab_click">💬 Feedback <span class="a-badge" anvil:dom-node="fb_count"></span></button>
       </div>
       <span class="sp"></span>
       <anvil-component type="Label" name="who" prop:role='["a-who"]'></anvil-component>
+      <anvil-component type="Button" name="sales_button" prop:text="🎭 Play Pass sales" prop:role='["bb-btn", "small", "cream"]'></anvil-component>
       <anvil-component type="Button" name="game_button" prop:text="▶ Open the game" prop:role='["bb-btn", "small", "cream"]'></anvil-component>
       <anvil-component type="Button" name="out_button" prop:text="Sign out" prop:role='["bb-btn", "small"]'></anvil-component>
     </div>
@@ -48,6 +50,13 @@
         <anvil-component type="RepeatingPanel" name="players_panel" prop:item_template="BusyBun.Items.PlayerRow"></anvil-component>
       </div>
       <p class="g-muted g-strong" anvil:name="no_players">No players yet.</p>
+    </div>
+
+    <div class="a-page" anvil:name="made_box">
+      <h2>Levels players made</h2>
+      <p class="g-muted g-strong">Reported ones first. Two reports hide a level until you put it back. Look at the name and play it.</p>
+      <anvil-component type="RepeatingPanel" name="made_panel" prop:item_template="BusyBun.Items.MadeRow"></anvil-component>
+      <p class="g-muted g-strong" anvil:name="no_made">No levels yet.</p>
     </div>
 
     <div class="a-page" anvil:name="fb_box">

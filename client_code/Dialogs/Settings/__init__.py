@@ -1,12 +1,14 @@
 from anvil import *
+from anvil.js import window
 
 from ._anvil_designer import SettingsTemplate
-from ... import bun, state
+from ... import bun, extras, lifetime, state
 
 
 class Settings(SettingsTemplate):
     """Settings: your bun and name, sound, music and vibration, installing the app, how to play, feedback, Privacy & Terms, the level builder (admins),
-    sign out. Closes with "howto", "auth", "admin", "saved", "out" or None."""
+    sign out. the touch controls, a save code for guests, the Play Pass.
+    Closes with "howto", "auth", "admin", "saved", "out", "code", "links", "pass" or None."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -25,9 +27,14 @@ class Settings(SettingsTemplate):
         self.dashpos_button.visible = bun.dash_moved()
         self._offer = bun.install_offer()
         self.install_button.visible = bool(self._offer)
+        self.mode_button.visible = self.hand_button.visible = bool(window.BB.isTouch())
+        self.code_button.visible = st["guest"]
+        self.pass_button.visible = lifetime.gate_on()
+        self.pass_button.text = "🎭 Play Pass" if not lifetime.unlocked() else "🎭 Play Pass: yours"
         self._labels()
 
     def _labels(self):
+        self.mode_button.text, self.hand_button.text = extras.control_labels()
         self.sfx_button.text = "🔊 Sounds on" if bun.sound_on() else "🔇 Sounds off"
         self.music_button.text = "🎵 Music on" if bun.music_on() else "🎵 Music off"
         self.haptics_button.text = "📳 Vibration on" if bun.haptics_on() else "📳 Vibration off"
@@ -35,7 +42,7 @@ class Settings(SettingsTemplate):
 
     @handle("", "show")
     def form_show(self, **event_args):
-        self.pv.show((bun.st["progress"] or {}).get("hat"), 80)
+        self.pv.me(80)
 
     def _close(self, value):
         self.raise_event("x-close-alert", value=value)
@@ -73,6 +80,28 @@ class Settings(SettingsTemplate):
     def assist_button_click(self, **event_args):
         bun.set_assist(not bun.assist_on())
         self._labels()
+
+    @handle("mode_button", "click")
+    def mode_button_click(self, **event_args):
+        extras.toggle_mode()
+        self._labels()
+
+    @handle("hand_button", "click")
+    def hand_button_click(self, **event_args):
+        extras.toggle_hand()
+        self._labels()
+
+    @handle("code_button", "click")
+    def code_button_click(self, **event_args):
+        self._close("code")
+
+    @handle("links_button", "click")
+    def links_button_click(self, **event_args):
+        self._close("links")
+
+    @handle("pass_button", "click")
+    def pass_button_click(self, **event_args):
+        self._close("pass")
 
     @handle("dashpos_button", "click")
     def dashpos_button_click(self, **event_args):

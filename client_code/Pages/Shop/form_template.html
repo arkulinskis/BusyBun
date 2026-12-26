@@ -9,6 +9,9 @@
       <anvil-component type="RepeatingPanel" name="market_panel" prop:item_template="BusyBun.Items.OfferCard" prop:role='["g-grid"]'></anvil-component>
       <div class="g-sec"><span class="bb-emoji" aria-hidden="true">🎩</span><h2>Hat stand</h2></div>
       <anvil-component type="RepeatingPanel" name="hats_panel" prop:item_template="BusyBun.Items.HatCard" prop:role='["g-grid"]'></anvil-component>
+      <div class="g-sec" id="costumes"><span class="bb-emoji" aria-hidden="true">🎭</span><h2>Costumes</h2></div>
+      <p class="nd-bb-lead" anvil:dom-node="costume_note"></p>
+      <anvil-component type="RepeatingPanel" name="costumes_panel" prop:item_template="BusyBun.Items.CostumeCard" prop:role='["nd-bb-costumes"]'></anvil-component>
     </div>
   </anvil-block>
 </anvil-form>

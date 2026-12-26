@@ -119,16 +119,14 @@
   }
 
   BB.mountStage = function (el, opts, onEvent) {
-    var ctl = BB.controls(), thumb = BB.isTouch() && ctl.mode === 'thumb', playing = false;
+    var playing = false;
     var Art = BB.Art, touch = BB.isTouch(), talkTimer = 0, alive = true, unDash = null;
     function send(name, d) { if (alive && onEvent) onEvent(name, JSON.stringify(d || {})); }
     function live(on) { if (on !== playing) { playing = on; BB.Portal[on ? 'start' : 'stop'](); } }
-    el.innerHTML = '<canvas class="g-cv" aria-label="The level"></canvas><div class="g-hud' + (thumb ? ' nd-bb-thumb' : '') + (touch && ctl.hand === 'left' ? ' nd-bb-lefty' : '') + '">' +
-      (thumb ? '<div class="g-stick"><div class="base"></div><div class="knob"></div><div class="hint">Drag anywhere to roll. Tap or flick to dash.</div></div>' : '') +
+    el.innerHTML = '<canvas class="g-cv" aria-label="The level"></canvas><div class="g-hud">' +
       '<div class="tl"><div class="g-hearts"></div><div class="g-goalbar"></div><div class="g-buffs"></div></div>' +
       '<div class="g-timer"></div>' +
       '<div class="tr"><canvas class="g-mm" aria-hidden="true"></canvas><button type="button" class="g-iconbtn" data-a="pause" aria-label="Pause (Esc)" title="Pause (Esc)">⏸</button></div>' +
-      (touch && !thumb ? '<div class="g-stick"><div class="base"></div><div class="knob"></div><div class="hint">◀ drag to move ▶</div></div>' : '') +
       (opts.badge ? '<div class="nd-bb-rule">' + em(opts.badge.emoji) + esc(opts.badge.text) + '</div>' : '') +
       '<div class="g-dash ' + (touch ? '' : 'kb') + '"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#3d8fd1" stroke-width="6" stroke-dasharray="295" stroke-dashoffset="0"/></svg>' + em('💨') + (touch ? 'DASH' : 'SPACE') + '</div>' +
       '</div>';
@@ -149,9 +147,18 @@
         else if (name === 'pause') send(name, d);
       }
     });
-    if (thumb) oneThumb(el.querySelector('.g-stick'), game);
-    else if (touch) {
-      var area = el.querySelector('.g-stick'), base = area.querySelector('.base'), knob = area.querySelector('.knob'), hint = area.querySelector('.hint'), id = null, ox = 0, oy = 0;
+    // Touch: the stick (two thumbs) or one thumb anywhere. Built again when the player changes the setting in a pause.
+    function touchLayer() {
+      var ctl = BB.controls(), thumb = ctl.mode === 'thumb', box = el.querySelector('.g-hud'), old = box.querySelector('.g-stick'), mm = box.querySelector('.tl');
+      if (old) old.remove(); if (unDash) { unDash(); unDash = null; }
+      box.classList.toggle('nd-bb-thumb', thumb); box.classList.toggle('nd-bb-lefty', ctl.hand === 'left');
+      var fresh = hud.dash.cloneNode(true); hud.dash.replaceWith(fresh); hud.dash = fresh; hud.ring = fresh.querySelector('circle');
+      var st = document.createElement('div'); st.className = 'g-stick'; st.innerHTML = '<div class="base"></div><div class="knob"></div><div class="hint">' + (thumb ? 'Drag anywhere to roll. Tap or flick to dash.' : '◀ drag to move ▶') + '</div>';
+      box.insertBefore(st, thumb ? mm : null); game.setStick(0, 0);
+      if (thumb) oneThumb(st, game); else twoThumbs(st);
+    }
+    function twoThumbs(area) {
+      var base = area.querySelector('.base'), knob = area.querySelector('.knob'), hint = area.querySelector('.hint'), id = null, ox = 0, oy = 0;
       area.addEventListener('touchstart', function (e) {
         var tch = e.changedTouches[0]; id = tch.identifier; var r = area.getBoundingClientRect();
         ox = tch.clientX - r.left; oy = tch.clientY - r.top;
@@ -175,7 +182,9 @@
       };
       area.addEventListener('touchend', end); area.addEventListener('touchcancel', end);
       unDash = moveableDash(el.querySelector('.g-hud'), hud.dash, function () { game.dash(); });
-    } else {
+    }
+    if (touch) touchLayer();
+    else {
       hud.dash.addEventListener('mousedown', function () { game.dash(); });
     }
     el.querySelector('[data-a="pause"]').addEventListener('click', function () { send('pause'); });
@@ -238,6 +247,7 @@
       start: function () { game.start(); live(true); if (opts.hint) showHint(opts.hint); },
       pause: function () { game.pause(); live(false); },
       resume: function () { game.resume(); live(true); },
+      controls: function () { if (touch) touchLayer(); },
       isPaused: function () { return game.isPaused(); },
       game: function () { return game; },
       destroy: function () {
@@ -301,6 +311,13 @@
   BB.minutesToMidnight = function () {
     var now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     return Math.round((mid - now) / 60000);
+  };
+
+  // Stickers: hand the picture itself to the phone's share sheet.
+  BB.canSharePicture = function () { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })); } catch (e) { return false; } };
+  BB.sharePicture = function (src, name) {
+    fetch(src).then(function (r) { return r.blob(); }).then(function (b) { return navigator.share({ files: [new File([b], name, { type: 'image/png' })] }); })
+      .catch(function (e) { if (!e || e.name !== 'AbortError') BB.toast("That didn't work. Save the picture instead."); });
   };
 
   // Buttons and links answer with the little "click" (the old game played it on every press).

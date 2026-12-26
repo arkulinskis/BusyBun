@@ -1,0 +1,15 @@
+<div class="bb bb-dlg g-res">
+  <h2 class="dlg-h" anvil:dom-node="title"></h2>
+  <p class="nd-bb-bigtime" anvil:dom-node="time"></p>
+  <p class="g-strong" anvil:dom-node="text"></p>
+  <div class="coins" anvil:dom-node="coins"></div>
+  <anvil-component type="RepeatingPanel" name="board_panel" prop:item_template="BusyBun.Items.BoardRow" prop:role='["nd-bb-board"]'></anvil-component>
+  <div class="g-guestbar" anvil:name="guestbar"><span class="grow">Create a free account to get on this week's board.</span>
+    <anvil-component type="Button" name="auth_button" prop:text="Create account" prop:role='["bb-btn", "small", "green"]'></anvil-component></div>
+  <div class="g-row">
+    <anvil-component type="Button" name="replay_button" prop:text="↻ Once more" prop:role='["bb-btn", "red"]'></anvil-component>
+    <anvil-component type="Button" name="share_button" prop:role='["bb-btn"]'></anvil-component>
+    <anvil-component type="Button" name="maker_button" prop:text="🛠️ Make your own level" prop:role='["bb-btn"]'></anvil-component>
+    <anvil-component type="Button" name="back_button" prop:text="Done" prop:role='["bb-btn", "cream"]'></anvil-component>
+  </div>
+</div>

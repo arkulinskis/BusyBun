@@ -4,6 +4,10 @@
     #journey #pantry #kitchen #shop #badges   the hub tabs (Layouts/Shell); signed out = playing as a guest
     #play/<level>    a level (Pages/Play: the canvas engine); #play/dish = today's Daily Dish, #play/first = the next level
     #daily           the Daily Dish (Pages/Daily, in the hub frame but not a tab): today's level, twist, board, stamps
+    #remix           the weekly remix (Pages/Remix); #play/remix plays it
+    #race/<token>    a friend's run to race (Pages/Race); #race alone = your own links; #play/race/<token> runs it
+    #maker           make your own level (Pages/Maker); #made/<token> = a level somebody shared, #play/made/<token> plays it
+    #stickers        bun stickers for chats (Pages/Stickers)
     #admin           the level builder (Pages/Admin: shows its own sign-in card to non-admins, like the old #admin)
 
 Links in templates are plain <a href="#journey">; code calls router.go("play", key).
@@ -22,6 +26,11 @@ PAGES = {
     "badges": "Badges",
     "play": "Playing",
     "daily": "Daily Dish",
+    "remix": "Weekly Remix",
+    "race": "Race a friend",
+    "maker": "Make a level",
+    "made": "A level for you",
+    "stickers": "Bun stickers",
     "admin": "Level Builder",
 }
 TABS = [("journey", "🗺️", "Journey"), ("pantry", "🧺", "Pantry"), ("kitchen", "🍳", "Kitchen"), ("shop", "🎩", "Shop"),
@@ -60,6 +69,21 @@ def _form(name):
     if name == "daily":
         from .Pages.Daily import Daily
         return Daily
+    if name == "remix":
+        from .Pages.Remix import Remix
+        return Remix
+    if name == "race":
+        from .Pages.Race import Race
+        return Race
+    if name == "maker":
+        from .Pages.Maker import Maker
+        return Maker
+    if name == "made":
+        from .Pages.Made import Made
+        return Made
+    if name == "stickers":
+        from .Pages.Stickers import Stickers
+        return Stickers
     from .Pages.Landing import Landing
     return Landing
 
@@ -84,6 +108,11 @@ def current():
 def show():
     """Open the page for the current address."""
     name, args = parse(window.location.hash)
+    if name == "auth":  # the Play Pass offer sends signed-out people here
+        window.history.replaceState(None, "", "#shop")
+        from . import flows
+        window.setTimeout(lambda: flows.sign_in("signup"), 300)
+        name, args = "shop", []
     if name not in PAGES:
         name, args = "landing", []
     old = _r["page"]

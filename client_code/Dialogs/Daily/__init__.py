@@ -21,6 +21,10 @@ class Daily(DailyTemplate):
             self.dom_nodes["wait_text"].textContent = "A fresh market box arrives in %dh %dm." % (mins // 60, mins % 60)
             streak = (bun.st["progress"].get("daily") or {}).get("streak") or 0
             self.dom_nodes["streak_text"].textContent = "Streak: %d day%s 🔥" % (streak, "" if streak == 1 else "s")
+            if streak > 1:
+                spare = (bun.st["progress"].get("daily") or {}).get("savers", 1)
+                self.dom_nodes["saver_text"].textContent = ("🧊 Your streak saver is ready: it covers one missed day." if spare
+                                                            else "🧊 Your streak saver is used. The next one comes with every 7th box.")
 
     def gift_click(self, event):
         gift = self.dom_nodes["gift"]
@@ -43,6 +47,10 @@ class Daily(DailyTemplate):
         s = rep.get("streak") or 1
         self.dom_nodes["streak_out"].textContent = "🔥 %d-day streak%s" % (
             s, "! Keep it going for bigger boxes." if s > 1 else ". Come back tomorrow for a bonus!")
+        if rep.get("saved"):
+            self.dom_nodes["saver_out"].textContent = "🧊 You missed a day, and your streak saver covered it."
+        elif s > 1 and s % 7 == 0:
+            self.dom_nodes["saver_out"].textContent = "🧊 Seven in a row: a fresh streak saver for one missed day."
         badge_toasts(rep)
         self.out_part.visible = True
         state.focus(self.ok_button)

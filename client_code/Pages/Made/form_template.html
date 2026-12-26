@@ -1,0 +1,22 @@
+<anvil-form layout="BusyBun.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="g-page">
+      <div anvil:name="gone_box"><h1 class="g-h1">This level is gone</h1><p class="nd-bb-lead" anvil:dom-node="gone"></p>
+        <div class="g-row nd-bb-left"><anvil-component type="Button" name="gone_button" prop:text="🛠️ Make a level" prop:role='["bb-btn", "red"]'></anvil-component></div></div>
+      <div anvil:name="level_part">
+        <div class="g-h"><div><h1 class="g-h1" anvil:dom-node="title"></h1><p>Somebody made this level and sent it to you.</p></div></div>
+        <div class="nd-bb-split">
+          <div class="nd-bb-thumb-w"><anvil-component type="BusyBun.Components.LevelThumb" name="thumb"></anvil-component></div>
+          <div>
+            <anvil-component type="RepeatingPanel" name="goals_panel" prop:item_template="BusyBun.Items.Goal" prop:role='["g-goals"]'></anvil-component>
+            <div class="g-row nd-bb-left"><anvil-component type="Button" name="go_button" prop:text="▶ Play it" prop:role='["bb-btn", "big", "red"]'></anvil-component></div>
+            <p class="g-strong"><span anvil:dom-node="time"></span> <span anvil:dom-node="plays"></span></p>
+            <p>It's just for fun: made levels give no coins, stars or badges.</p>
+            <div class="g-row nd-bb-left"><anvil-component type="Button" name="maker_button" prop:text="🛠️ Make your own" prop:role='["bb-btn", "small"]'></anvil-component>
+              <anvil-component type="Button" name="report_button" prop:text="🚩 Report" prop:role='["bb-btn", "small", "cream"]'></anvil-component></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

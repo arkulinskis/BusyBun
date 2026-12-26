@@ -1,0 +1,16 @@
+<div class="bb bb-dlg">
+  <button type="button" class="bb-x" aria-label="Close" anvil:on-dom:click="self.close_click">✕</button>
+  <h2 class="dlg-h">Save code</h2>
+  <p>Playing as a guest keeps your game in this browser only. A code lets you carry on somewhere else, without an account.</p>
+  <anvil-component type="Button" name="make_button" prop:text="Make a code" prop:role='["bb-btn", "red"]'></anvil-component>
+  <div anvil:name="out_part">
+    <p class="nd-bb-code" anvil:dom-node="code"></p>
+    <p anvil:dom-node="ends"></p>
+    <anvil-component type="Button" name="copy_button" prop:text="Copy or send it" prop:role='["bb-btn", "small"]'></anvil-component>
+  </div>
+  <hr class="nd-bb-hr">
+  <div class="g-namerow">
+    <label class="bb-field grow"><span>I have a code</span><anvil-component type="TextBox" name="code_box" prop:placeholder="abcde-fghjk"></anvil-component></label>
+    <anvil-component type="Button" name="open_button" prop:text="Open" prop:role='["bb-btn", "small", "green"]'></anvil-component>
+  </div>
+</div>

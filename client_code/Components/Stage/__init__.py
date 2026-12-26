@@ -17,10 +17,10 @@ class Stage(StageTemplate):
         super().__init__(**properties)
 
     def mount(self, level_data, theme, perks, hat, on_event, extra=None):
-        """extra: {"hearts": n} (a fixed number of hearts: the Daily Dish) and/or {"assist": True} (Grandma's help)."""
+        """extra: more options for BB.mountStage: hearts, assist, slow, rule, record, ghost, badge, hint."""
         self.destroy()
         self._on_event = on_event
-        opts: dict = {"level": level_data, "theme": theme, "perks": perks or [], "hat": hat or "none",
+        opts: dict = {"level": level_data, "theme": theme, "perks": perks or [], "hat": hat or "none", "costume": bun.costume(),
                       "items": bun.st["catalog"] and {i["key"]: i for i in bun.st["catalog"]["items"]}}
         opts.update(extra or {})
         self._api = window.BB.mountStage(self.dom_nodes["box"], bun.js(opts), self._event)
@@ -40,6 +40,11 @@ class Stage(StageTemplate):
     def resume(self):
         if self._api:
             self._api.resume()
+
+    def controls(self):
+        """The touch controls were changed (Pause): use them at once."""
+        if self._api:
+            self._api.controls()
 
     def destroy(self):
         if self._api:

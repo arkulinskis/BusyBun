@@ -41,6 +41,15 @@ def settings():
         sign_in("signup")
     elif r == "admin":
         router.go("admin")
+    elif r == "links":
+        router.go("race")
+    elif r == "pass":
+        from . import lifetime
+        lifetime.offer()
+    elif r == "code":
+        from .Dialogs.SaveCode import SaveCode
+        if dialog(SaveCode()) == "opened":
+            router.go("journey")
     elif r == "saved":
         router.show()
     elif r == "out":
@@ -65,7 +74,17 @@ def daily():
 def level_intro(key):
     from .Dialogs.LevelIntro import LevelIntro
     if dialog(LevelIntro(key=key)) == "play":
+        bun.st["quick"] = key  # this card showed the goals already
         router.go("play", key)
+
+
+def share_run(key, result):
+    """Race a friend: the run that was just won becomes a link."""
+    if not bun.online():
+        state.toast("Making a link needs the internet.", "error")
+        return
+    from .Dialogs.ShareRun import ShareRun
+    dialog(ShareRun(key=key, result=result))
 
 
 def postcard(tkey):

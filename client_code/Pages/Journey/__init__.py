@@ -38,7 +38,7 @@ class Journey(JourneyTemplate):
             dn["next_where"].textContent = "Next up · " + bun.level_label(t, l)
             dn["next_name"].textContent = l["name"]
             dn["next_world"].textContent = t["emoji"] + " " + t["name"]
-            self.next_pv.show(st["progress"].get("hat"), 68)
+            self.next_pv.me(68)
         clears, total = s.get("clears") or 0, s.get("levels_max") or 0
         pct = int(round(100.0 * clears / max(1, total)))
         dn["prog_levels"].textContent = "🗺️ %d / %d levels" % (clears, total)

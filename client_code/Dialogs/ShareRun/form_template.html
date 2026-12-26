@@ -1,0 +1,19 @@
+<div class="bb bb-dlg">
+  <button type="button" class="bb-x" aria-label="Close" anvil:on-dom:click="self.close_click">✕</button>
+  <h2 class="dlg-h">Race a friend</h2>
+  <p class="g-strong" anvil:dom-node="what"></p>
+  <div anvil:name="make_part">
+    <p>Your friend sees your bun roll through the level and tries to beat it. The link holds the path of your bun, its look, the time and the name you type here. Nothing else.</p>
+    <label class="bb-field"><span>Name on the race (a nickname, or leave it empty for "A friend")</span><anvil-component type="TextBox" name="name_box" prop:placeholder="A friend"></anvil-component></label>
+    <div class="g-row"><anvil-component type="Button" name="make_button" prop:text="Make the link" prop:role='["bb-btn", "red"]'></anvil-component></div>
+  </div>
+  <div anvil:name="done_part">
+    <p class="nd-bb-link" anvil:dom-node="link"></p>
+    <p anvil:dom-node="ends"></p>
+    <div class="g-row">
+      <anvil-component type="Button" name="send_button" prop:text="📤 Send it" prop:role='["bb-btn", "red"]'></anvil-component>
+      <anvil-component type="Button" name="copy_button" prop:text="📋 Copy" prop:role='["bb-btn"]'></anvil-component>
+      <anvil-component type="Button" name="back_button" prop:text="Done" prop:role='["bb-btn", "cream"]'></anvil-component>
+    </div>
+  </div>
+</div>

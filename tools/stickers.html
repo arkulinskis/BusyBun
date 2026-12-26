@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../theme/assets/app.css"><body style="background:#8aa">
+<script src="../theme/assets/bb-kit.js"></script><script src="../theme/assets/bb-art.js"></script><script src="../theme/assets/bb-costumes.js"></script>
+<script>
+/* Draws the bun stickers and the portal covers from the game's own art. Used by tools/stickers.py. */
+var Art = BB.Art, INK = '#3d2416';
+var LIST = [
+  ['hello', 'Hello!', { face: 'happy' }, '👋'], ['yum', 'Yum!', { face: 'joy', hat: 'toque' }, '🍜'], ['love', 'Love you', { face: 'joy' }, '❤️'], ['ouch', 'Ouch!', { face: 'ouch', sy: 0.74, sx: 1.22 }, '💥'],
+  ['dash', 'On my way!', { face: 'happy', lookX: 1, sx: 1.12, sy: 0.92 }, '💨'], ['sleepy', 'Good night', { face: 'happy', hat: 'beanie' }, '💤'], ['party', 'Hooray!', { face: 'joy', hat: 'party' }, '🎉'], ['chef', 'Dinner time', { face: 'happy', hat: 'toque' }, '🥢'],
+  ['panda', 'Big hug', { face: 'joy', costume: 'panda' }, '🎋'], ['dragon', 'Good luck!', { face: 'happy', costume: 'dragon' }, '🏮'], ['space', 'To the moon', { face: 'joy', costume: 'space' }, '🚀'], ['bee', 'So busy', { face: 'happy', costume: 'bee' }, '🍯'],
+  ['pirate', 'Arrr!', { face: 'happy', costume: 'pirate' }, '🗺️'], ['strawberry', 'So sweet', { face: 'joy', costume: 'strawberry' }, '🍓'], ['robot', 'Beep boop', { face: 'happy', costume: 'robot' }, '⚙️'], ['yeti', 'Brrr!', { face: 'happy', costume: 'yeti' }, '❄️']];
+function text(c, t, x, y, size, max) {
+  do { c.font = '700 ' + size + 'px Fredoka'; size -= 2; } while (c.measureText(t).width > max && size > 20);
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  c.strokeStyle = '#fff'; c.lineWidth = size * 0.66; c.strokeText(t, x, y); c.strokeStyle = INK; c.lineWidth = size * 0.37; c.strokeText(t, x, y); c.fillStyle = '#f4b63c'; c.fillText(t, x, y);
+}
+function art(s) {   // the bun at 512, with the white sticker edge around everything
+  var a = document.createElement('canvas'); a.width = a.height = 512; var c = a.getContext('2d');
+  Art.drawBun(c, 256, 268, 128, Object.assign({ hat: 'none', t: 0, noShadow: true }, s[2]));
+  Art.drawEmoji(c, s[3], 418, 128, 84);
+  var b = document.createElement('canvas'); b.width = b.height = 512; var k = b.getContext('2d');
+  k.fillStyle = '#fff'; var sil = document.createElement('canvas'); sil.width = sil.height = 512; var q = sil.getContext('2d'); q.drawImage(a, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, 512, 512);
+  for (var i = 0; i < 40; i++) k.drawImage(sil, Math.cos(i * Math.PI / 20) * 11, Math.sin(i * Math.PI / 20) * 11);
+  k.drawImage(a, 0, 0); text(k, s[1], 256, 462, 76, 440);
+  k.font = '600 19px Nunito'; k.textAlign = 'center'; k.lineWidth = 5; k.strokeStyle = '#fff'; k.strokeText('busybun.com', 256, 500); k.fillStyle = INK; k.fillText('busybun.com', 256, 500);
+  return b;
+}
+function sized(cv, n) { if (n === 512) return cv; var a = document.createElement('canvas'); a.width = a.height = n; var c = a.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(cv, 0, 0, n, n); return a; }
+function cover(w, h) {   // a portal cover: the title is the only text
+  var a = document.createElement('canvas'); a.width = w; a.height = h; var c = a.getContext('2d'), th = Art.theme('kitchen'), S = Math.round(Math.min(w, h) / 6.2);
+  var tiles = ['..........', '..,,,,,,..', '..,,,,,,..', '..........', '..........', '..........', '..........', '..........', '..........', '..........', '..........'].map(function (r) { return (r + r + r); });
+  for (var y = 0; y * S < h; y++) for (var x = 0; x * S < w; x++) Art.drawTile(c, th, tiles, x % 30, y % 11, x * S, y * S, S + 1, 0.3);
+  var wide = w > h * 1.2, m = Math.min(w, h), bx = wide ? w * 0.29 : w * 0.5, by = wide ? h * 0.6 : h * 0.64, R = m * (wide ? 0.27 : 0.24);
+  [['ant', 0.86, 0.3], ['rat', 0.9, 0.78], ['fly', 0.6, 0.86]].forEach(function (p) { Art.drawPest(c, p[0], w * (wide ? p[1] : p[1] - 0.02), h * (wide ? p[2] : p[2] + 0.08), m * 0.085, { t: 0.4, ang: Math.PI, hp: 1, maxHp: 1, plain: true }); });
+  [['🥩', 0.7, 0.62], ['🌿', 0.52, 0.72], ['🥚', 0.78, 0.55], ['🍄', 0.08, 0.86]].forEach(function (p) { Art.drawEmoji(c, p[0], w * p[1], h * (wide ? p[2] : p[2] + 0.2), m * 0.13); });
+  Art.drawBun(c, bx, by, R, { t: 0, face: 'joy', hat: 'toque', lookX: 1 });
+  var fs = wide ? h * 0.2 : w * 0.19; c.font = '700 ' + fs + 'px Fredoka'; c.textAlign = 'center'; c.lineJoin = 'round';
+  [['Busy', '#fff', 0], ['Bun', '#f4b63c', 1]].forEach(function (t) {
+    var tx = wide ? w * 0.68 : w * (0.32 + 0.4 * t[2]), ty = wide ? h * (0.27 + 0.2 * t[2]) : h * 0.24;
+    c.strokeStyle = INK; c.lineWidth = fs * 0.24; c.strokeText(t[0], tx, ty + fs * 0.06); c.fillStyle = t[1]; c.fillText(t[0], tx, ty);
+  });
+  return a;
+}
+document.fonts.load('700 60px Fredoka').then(function () { return document.fonts.load('600 20px Nunito'); }).then(function () {
+  window.OUT = {}; LIST.forEach(function (s) { var a = art(s); OUT['sticker-' + s[0] + '.png'] = a.toDataURL('image/png'); OUT['webp-512/' + s[0] + '.webp'] = a.toDataURL('image/webp', 0.86); OUT['discord-320/' + s[0] + '.png'] = sized(a, 320).toDataURL('image/png'); document.body.appendChild(sized(a, 160)); });
+  [['landscape-1920x1080', 1920, 1080], ['portrait-800x1200', 800, 1200], ['square-800x800', 800, 800], ['wide-1031x580', 1031, 580]].forEach(function (k) { OUT['cover-' + k[0] + '.png'] = cover(k[1], k[2]).toDataURL('image/png'); });
+  window.READY = true;
+});
+</script>

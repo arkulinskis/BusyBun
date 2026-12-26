@@ -37,7 +37,8 @@ class Shell(ShellTemplate):
         self.daily_btn.classes["glow"] = bool(st["daily_ready"])
         self.daily_dot.visible = bool(st["daily_ready"])
         self.kitchen_dot.visible = bun.can_cook_any()
-        bun.put_portrait(self.dom_nodes["av"], 52, p.get("hat"))
+        bun.put_me(self.dom_nodes["av"], 52)
+        self.name_note.visible = not st["guest"] and me.get("named") is False
         self.refresh_net()
 
     def refresh_net(self):
@@ -61,6 +62,9 @@ class Shell(ShellTemplate):
 
     def save_click(self, event):
         flows.sign_in("signup")
+
+    def name_click(self, event):
+        flows.settings()
 
     def howto_click(self, event):
         flows.how_to()

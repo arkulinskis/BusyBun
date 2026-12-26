@@ -1,0 +1,16 @@
+<anvil-form layout="BusyBun.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="g-page">
+      <div class="g-h"><div><h1 class="g-h1">Bun stickers</h1><p>Sixteen buns for your chats. Free, for everyone.</p></div>
+        <a class="bb-btn red" href="_/theme/sticker-pack.zip" download="busy-bun-stickers.zip">⬇ All of them (zip)</a></div>
+      <anvil-component type="RepeatingPanel" name="grid" prop:item_template="BusyBun.Items.Sticker" prop:role='["nd-bb-stickers"]'></anvil-component>
+      <h2 class="nd-bb-h2">How to use them</h2>
+      <ul class="nd-bb-list">
+        <li><b>Any chat:</b> press Send under a bun, or save the picture and send it. The background is see-through.</li>
+        <li><b>WhatsApp:</b> save a bun, then in a chat open Stickers, Create, and pick the picture.</li>
+        <li><b>Telegram:</b> send the pictures to the bot called Stickers. They have the size it asks for (512 pixels).</li>
+        <li><b>Discord:</b> the folder "discord-320" in the zip has the 320 pixel ones for a server's sticker page.</li>
+      </ul>
+    </div>
+  </anvil-block>
+</anvil-form>

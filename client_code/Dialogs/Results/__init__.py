@@ -10,9 +10,10 @@ class Results(ResultsTemplate):
     """The results card after a win (the report the shared rules made on this device): stars popping in one by one, time and best, coins with the
     breakdown, ingredients gained (NEW ones marked), territory freed, postcard (read it right here), chopsticks,
     badges, the leaderboard (an assisted win shows "Grandma helped" and isn't on it). Closes with "next", "replay",
-    "auth" or "map"."""
+    "share" (race a friend; run = the recording), "auth" or "map". quiet = shown again after sharing."""
 
-    def __init__(self, key=None, report=None, found=0, total=0, prev=None, assisted=False, **properties):
+    def __init__(self, key=None, report=None, found=0, total=0, prev=None, assisted=False, run=None, quiet=False,
+                 **properties):
         super().__init__(**properties)
         rep, dn = report or {}, self.dom_nodes
         self._rep, self.key = rep, key
@@ -64,14 +65,17 @@ class Results(ResultsTemplate):
                     nxt = lv[i + 1][1]["key"]
         self.next_key = nxt
         self.next_button.visible = bool(nxt)
-        bun.sfx("win")
+        self.race_part.visible = bool(run) and not assisted and bun.online()
+        self._quiet = quiet
+        if not quiet:
+            bun.sfx("win")
 
     @handle("", "show")
     def form_show(self, **event_args):
         rec = bun.level_rec(self.key)
         for i in range(3):
-            window.setTimeout(self._star_fn(i, rec), 350 + i * 380)
-        if self._rep.get("liberated"):
+            window.setTimeout(self._star_fn(i, rec), 0 if self._quiet else 350 + i * 380)
+        if self._rep.get("liberated") and not self._quiet:
             window.setTimeout(lambda: bun.sfx("clear"), 1600)
         state.focus(self.next_button if self.next_key else self.replay_button)
         if bun.online():
@@ -84,7 +88,8 @@ class Results(ResultsTemplate):
         def pop():
             if got:
                 node.classList.add("on")
-                bun.sfx("star")
+                if not self._quiet:
+                    bun.sfx("star")
             elif rec["stars"][i]:
                 node.classList.add("got")
         return pop
@@ -101,6 +106,10 @@ class Results(ResultsTemplate):
     @handle("replay_button", "click")
     def replay_button_click(self, **event_args):
         self.raise_event("x-close-alert", value="replay")
+
+    @handle("race_button", "click")
+    def race_button_click(self, **event_args):
+        self.raise_event("x-close-alert", value="share")
 
     @handle("map_button", "click")
     def map_button_click(self, **event_args):

@@ -1,0 +1,29 @@
+<anvil-form layout="BusyBun.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="g-page">
+      <div class="g-banner" anvil:name="gone_box" anvil:dom-node="gone"></div>
+      <div anvil:name="race_part">
+        <h1 class="g-h1" anvil:dom-node="title"></h1>
+        <div class="nd-bb-split">
+          <div class="nd-bb-thumb-w"><anvil-component type="BusyBun.Components.LevelThumb" name="thumb"></anvil-component></div>
+          <div>
+            <div class="nd-bb-rival"><anvil-component type="BusyBun.Components.Portrait" name="pv" prop:size="120"></anvil-component><span class="nd-bb-bigtime" anvil:dom-node="time"></span></div>
+            <p class="g-strong" anvil:dom-node="where"></p>
+            <anvil-component type="RepeatingPanel" name="goals_panel" prop:item_template="BusyBun.Items.Goal" prop:role='["g-goals"]'></anvil-component>
+            <div class="g-row nd-bb-left"><anvil-component type="Button" name="go_button" prop:text="🏁 Race" prop:role='["bb-btn", "big", "red"]'></anvil-component></div>
+            <p anvil:dom-node="facts"></p>
+          </div>
+        </div>
+      </div>
+      <div anvil:name="how_part">
+        <h1 class="g-h1">Race a friend</h1>
+        <p class="nd-bb-lead">Win a level, then press "Race a friend" on the results card. You get a link with your run in it. Your friend sees your bun as a see-through ghost and tries to be faster.</p>
+        <div class="g-row nd-bb-left"><anvil-component type="Button" name="journey_button" prop:text="🗺️ Pick a level" prop:role='["bb-btn", "red"]'></anvil-component></div>
+      </div>
+      <div anvil:name="mine_part">
+        <h2 class="nd-bb-h2">Links you shared</h2>
+        <anvil-component type="RepeatingPanel" name="mine_panel" prop:item_template="BusyBun.Items.RunLink"></anvil-component>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

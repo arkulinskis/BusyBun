@@ -431,6 +431,12 @@ def act(name, *args, **opts):
             p, rep = R.apply_daily(p, jr, d)
         elif name == "finish_dish":
             p, rep = R.apply_dish(p, R.level_of(args[0], jr), jr, args[1], d)
+        elif name == "finish_remix":
+            p, rep = R.apply_remix(p, R.level_of(args[0], jr), jr, args[1], d)
+        elif name == "skip_level":
+            p, rep = R.apply_skip(p, args[0], jr)
+        elif name == "wear_costume":
+            p, rep = R.apply_costume(p, args[0], costumes_open())
         else:
             raise R.GameError("Unknown action.")
     except R.GameError as e:
@@ -440,6 +446,8 @@ def act(name, *args, **opts):
     if name == "finish_level" and not st["guest"] and not opts.get("assisted"):
         st["finishes"].append({"level": args[0], "time": rep["time"]})
     if name == "finish_level":
+        clear_fails(args[0])
+    if name == "skip_level":
         clear_fails(args[0])
     if name == "finish_dish":
         _dish_keep(args[0], args[1], rep)
@@ -509,6 +517,17 @@ def after_sign_in(is_new=False):
     return True
 
 
+def replace_guest(progress):
+    """A save code was opened: the guest's game on this device becomes that one."""
+    if not st["guest"]:
+        return
+    st["progress"] = R.normalize(progress)
+    st["world"] = None
+    _view()
+    _save()
+    _changed()
+
+
 def before_sign_out():
     """Last sync before signing out; the save stays on this device either way."""
     if not st["guest"] and st["online"]:
@@ -560,11 +579,15 @@ def find_level(key):
     return None
 
 
+def skipped(key):
+    """Skipped after three losses and not won since: the next level is open, this one still waits."""
+    return key in ((st["progress"] or {}).get("skips") or []) and not level_rec(key)["stars"][0]
+
+
 def next_level():
-    for t, l in _ix["levels"]:
-        if is_unlocked(l["key"]) and not level_rec(l["key"])["stars"][0]:
-            return l["key"]
-    return None
+    """The next level to win: the first open one, skipped ones last."""
+    todo = [l["key"] for _t, l in _ix["levels"] if is_unlocked(l["key"]) and not level_rec(l["key"])["stars"][0]]
+    return next((k for k in todo if not skipped(k)), todo[0] if todo else None)
 
 
 def worlds():
@@ -766,6 +789,23 @@ def toast(text, kind=None):
     window.BB.toast(window.BB.esc(text), kind or False)
 
 
+def costumes_open():
+    """May this player wear Play Pass costumes? (Everybody may while no Stripe key is set.)"""
+    from . import lifetime
+    return lifetime.unlocked()
+
+
+def costume():
+    """The costume the player's bun wears ("none" without the Play Pass). Asks the server only if one is chosen."""
+    c = (st["progress"] or {}).get("costume") or "none"
+    return c if c != "none" and costumes_open() else "none"
+
+
+def put_me(node, size, opts=None):
+    """The player's own bun: their hat and costume."""
+    put_portrait(node, size, (st["progress"] or {}).get("hat"), dict(opts or {}, costume=costume()))
+
+
 def portrait(size, hat_key=None, opts=None):
     """A canvas with the bun (wearing a hat)."""
     return window.BB.Art.bunPortrait(size, hat_key or "none", js(opts or {}))
@@ -898,11 +938,11 @@ def fmt_clock(s):
     return "%d:%s%.1f" % (m, "0" if r < 10 else "", r)
 
 
-def share(text):
+def share(text, sheet=True):
     """The phone's share sheet (navigator.share), else the clipboard and a toast. True if it went somewhere."""
     nav = window.navigator
     try:
-        if getattr(nav, "share", None):
+        if sheet and getattr(nav, "share", None):
             nav.share({"text": text})
             return True
     except Exception as e:

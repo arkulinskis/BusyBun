@@ -23,5 +23,5 @@
 .nd-bb-hint { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: min(420px, 88vw); text-align: center; pointer-events: none; background: var(--bb-cream); border: 3px solid var(--bb-line); border-radius: 18px; padding: 10px 16px; box-shadow: 0 4px 0 var(--bb-line); transition: opacity .3s; }
 .nd-bb-hint p { margin: 2px 0; font-weight: 600; font-size: 17px; }
 .nd-bb-hint.bye { opacity: 0; }
-@media (max-width: 720px) { .nd-bb-rule { top: auto; bottom: 54px; font-size: 14px; } .nd-bb-hint p { font-size: 16px; } }
+@media (max-width: 720px) { .nd-bb-hint { top: 50%; } .g-goalbar { max-width: calc(100vw - 186px); } .nd-bb-rule { top: auto; bottom: 54px; font-size: 14px; } .nd-bb-hint p { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .g-hud.nd-bb-thumb .g-stick.dashed .base { animation: none; } }

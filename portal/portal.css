@@ -1,0 +1,20 @@
+/* The portal build's own few rules (the game's look is app.css). */
+html, body { height: 100%; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+[hidden] { display: none !important; }
+.pt-load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-family: var(--bb-title); font-weight: 600; font-size: 18px; }
+#app { position: fixed; inset: 0; }
+.pt-map { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.pt-in { max-width: 1080px; margin: 0 auto; }
+.pt-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.pt-top h1 { font-size: 26px; margin-right: auto; }
+.pt-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+.pt-stack { display: grid; gap: 12px; margin: 16px auto 0; max-width: 340px; }
+.pt-stack .bb-btn, .pt-pair .bb-btn { width: 100%; white-space: normal; min-height: 54px; }
+.pt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.pt-c { text-align: center; }
+.pt-c h2 { font-size: 32px; }
+.pt-c p { margin: 8px 0; font-weight: 700; }
+.pt-worlds { margin-bottom: 14px; }
+.pt-break { position: fixed; inset: 0; z-index: 9999; background: #2b1b2e; }
+.pt-stand { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: #111; color: #fff; font: 600 20px sans-serif; }
+@media (max-width: 460px) { .pt-pair { grid-template-columns: 1fr; } }

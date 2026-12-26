@@ -5,6 +5,7 @@
     <h2 class="dlg-h">Opened today!</h2>
     <p class="g-strong" anvil:dom-node="wait_text"></p>
     <p class="g-muted g-strong" anvil:dom-node="streak_text"></p>
+    <p class="nd-bb-small" anvil:dom-node="saver_text"></p>
   </div>
   <div anvil:name="ready_part">
     <h2 class="dlg-h">Daily market box</h2>
@@ -14,6 +15,7 @@
       <div class="g-boxcoins" anvil:dom-node="coins"></div>
       <anvil-component type="RepeatingPanel" name="items_panel" prop:item_template="BusyBun.Items.Chip" prop:role='["g-chips", "g-center-row"]'></anvil-component>
       <p class="g-strong" anvil:dom-node="streak_out"></p>
+      <p class="nd-bb-small" anvil:dom-node="saver_out"></p>
       <div class="g-row"><anvil-component type="Button" name="ok_button" prop:text="Into the pantry!" prop:role='["bb-btn", "red"]'></anvil-component></div>
     </div>
   </div>
