@@ -3,6 +3,10 @@
 
    var g = BB.Game(canvas, {level, theme, items, perks, hat, minimap, onHud, onEvent, hearts, assist});
    hearts = a fixed number of hearts (the Daily Dish's Glass Dumpling); assist = Grandma's help (+1 heart, a shield).
+   More options: slow = pest speed (0.55 = the calmer pests offered after three losses); rule = the weekly remix's
+   funny rule (mirror is done to the data in rules.py; ice, giants, shy, zoom, tiny here); record = true adds
+   result.run, the bun's path at 10 points a second (BB.Run: positions only); ghost = {run, name, hat, costume}, a
+   friend's run replayed as a see-through bun; costume = a Play Pass costume (looks only).
    g.start(); g.pause(); g.resume(); g.setStick(x, y); g.dash(); g.destroy();
    onEvent(name, data): 'talk' {npc, text, done, have, need}, 'toast' {text}, 'win' {result}, 'lose' {by, goals, time, found, totalItems}, 'found' {kind}
    World units are tiles; drawing converts with S (pixels per tile). */
@@ -36,10 +40,41 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
+  /* A run = the bun's path, 10 positions a second in 1/16 tiles: "x,y;" then two characters per step (the change in x
+     and y, 79 = no change). A bigger jump (never in normal play) is clipped and caught up in the next steps.
+     About 1 KB for 50 seconds. Runs.py on the server reads the same format. */
+  BB.Run = {
+    HZ: 10, UNIT: 16, MAX: 6000,
+    recorder: function (x, y) {
+      var px = Math.round(x * 16), py = Math.round(y * 16), out = [px + ',' + py + ';'], n = 0;
+      function step(d) { d = Math.max(-40, Math.min(40, d)); return d; }
+      return {
+        add: function (x2, y2) {
+          if (n >= BB.Run.MAX) return;
+          var dx = step(Math.round(x2 * 16) - px), dy = step(Math.round(y2 * 16) - py);
+          px += dx; py += dy; n++;
+          out.push(String.fromCharCode(79 + dx, 79 + dy));
+        },
+        text: function () { return out.join(''); }
+      };
+    },
+    // -> [x0, y0, x1, y1, ...] in tiles
+    decode: function (text) {
+      var m = /^(-?\d+),(-?\d+);/.exec(String(text || '')), pts = [];
+      if (!m) return pts;
+      var x = +m[1], y = +m[2]; pts.push(x / 16, y / 16);
+      for (var i = m[0].length; i + 1 < text.length; i += 2) { x += text.charCodeAt(i) - 79; y += text.charCodeAt(i + 1) - 79; pts.push(x / 16, y / 16); }
+      return pts;
+    }
+  };
+
   BB.Game = function (canvas, opts) {
     var ctx = canvas.getContext('2d');
     var L = JSON.parse(JSON.stringify(opts.level));
-    var th = Art.theme(opts.theme);
+    var th = Art.theme(opts.theme), rule = opts.rule || '';
+    if (rule === 'ice') { var ice = Art.theme('frost'), th0 = th; th = {}; Object.keys(th0).forEach(function (k) { th[k] = th0[k]; }); th.floorStyle = 'ice'; th.floorA = ice.floorA; th.floorB = ice.floorB; }
+    var pestRate = opts.slow > 0 ? opts.slow : 1, rec = null, recT = 0, runT = 0;
+    var ghost = opts.ghost && opts.ghost.run ? { pts: BB.Run.decode(opts.ghost.run), name: opts.ghost.name || 'A friend', hat: opts.ghost.hat, costume: opts.ghost.costume } : null;
     var ITEMS = opts.items || {};
     Object.keys(ITEMS).forEach(function (k) { if (ITEMS[k].cat === 'meat') MEATS[k] = 1; });
     var perks = {}; (opts.perks || []).forEach(function (p) { perks[p] = 1; });
@@ -59,7 +94,7 @@
     // Oven knobs: every hot stove in the level goes off (for good, or for stoveT seconds with a kitchen timer).
     var stovesOff = false, stoveT = 0, hasStoves = L.tiles.some(function (r) { return r.indexOf('^') >= 0; });
     var hasKnob = (L.ents || []).some(function (e) { return e.t === 'pickup' && (e.k === 'knob' || e.k === 'timer'); });
-    var BUFF = perks.snacker ? 2 : 1;
+    var BUFF = perks.snacker ? 2 : 1, dashEvery = rule === 'zoom' ? 0.24 : 0.9 * (perks.quickdash ? 0.7 : 1);
     var flow = new Int32Array(W * H);
     var hintCd = 0, combo = 0, comboT = 0, winT = -1, loseT = -1;
 
@@ -77,7 +112,7 @@
     exitE = exitE || { x: W - 1.5, y: H - 1.5 };
     var maxHearts = (opts.hearts ? opts.hearts : 3 + (perks.hearty ? 1 : 0)) + (opts.assist ? 1 : 0);
     var lastHit = 'pest';  // what took the last heart (a pest's key or 'stove'): the lose card names it
-    player = { x: startE.x, y: startE.y, vx: 0, vy: 0, r: 0.34, hearts: maxHearts, inv: 0, dashT: 0, dashCd: 0, dx: 0, dy: 1,
+    player = { x: startE.x, y: startE.y, vx: 0, vy: 0, r: rule === 'tiny' ? 0.2 : 0.34, hearts: maxHearts, inv: 0, dashT: 0, dashCd: 0, dx: 0, dy: 1,
       shield: !!perks.shield || !!opts.assist, revive: !!perks.revive, tea: 0, hits: [], squash: 0, lookX: 0, lookY: 1, safe: 0, postDash: 0, fullHint: 0,
       magnet: 0, anise: 0, clock: 0 };
     var totalItems = items.length, meatTotal = items.filter(function (i) { return MEATS[i.k]; }).length;
@@ -88,6 +123,7 @@
       var d = PEST[k] || PEST.ant;
       var p = { k: k, x: x, y: y, vx: 0, vy: 0, r: d.r, hp: d.hp, maxHp: d.hp, speed: d.speed, ang: Math.random() * TAU,
         wander: 0, state: 'idle', st: rnd(0.5, 2), stun: 0, flash: 0, nest: nest, homeX: x, homeY: y, alive: true, id: Math.random() };
+      if (rule === 'giants' && !BOSS[k]) { p.r = Math.min(0.46, d.r * 1.5); p.speed *= 0.6; }
       if (k === 'king') { p.summon = 4; p.charge = 3; }
       if (k === 'queen') { p.summon = 3; p.cd = 3; p.state = 'hover'; }
       if (k === 'gull' || k === 'wasp') { p.cd = rnd(1, 2.5); }
@@ -332,7 +368,7 @@
       if (inp.m > 0.1) { p.dx = inp.x / inp.m; p.dy = inp.y / inp.m; p.lookX += (p.dx - p.lookX) * Math.min(1, dt * 10); p.lookY += (p.dy - p.lookY) * Math.min(1, dt * 10); }
       // Steam Dash
       if (wantDash && p.dashCd <= 0 && p.dashT <= 0) {
-        p.dashT = 0.19 * (perks.longdash ? 1.4 : 1); p.dashCd = 0.9 * (perks.quickdash ? 0.7 : 1);
+        p.dashT = 0.19 * (perks.longdash ? 1.4 : 1); p.dashCd = dashEvery;
         if (inp.m > 0.1) { p.dx = inp.x / inp.m; p.dy = inp.y / inp.m; }
         p.hits = []; p.safe = p.dashT + 0.25; sfx('dash'); steam(p.x, p.y + 0.2, 6);
       }
@@ -343,7 +379,7 @@
         p.vx = p.dx * 12.5; p.vy = p.dy * 12.5;
         if (Math.random() < 0.7) steam(p.x - p.dx * 0.3, p.y + 0.15, 1, 0.14);
       } else {
-        var k = (ch === '=' && !perks.steady) ? 2.2 : 16;
+        var k = ((ch === '=' || rule === 'ice') && !perks.steady) ? 2.2 : 16;
         p.vx += (inp.x * speed - p.vx) * Math.min(1, dt * k);
         p.vy += (inp.y * speed - p.vy) * Math.min(1, dt * k);
       }
@@ -627,6 +663,10 @@
             }
             break;
         }
+        if (rule === 'shy' && tx !== null && !BOSS[p.k] && dp < 4.5) {   // scaredy pests: away from the bun, never pouncing
+          tx = p.x - player.x; ty = p.y - player.y; spd = p.speed * 0.8;
+          if (p.state === 'aim' || p.state === 'charge') { p.state = 'idle'; p.st = 1; }
+        }
         if (tx !== null) {
           var m = Math.sqrt(tx * tx + ty * ty);
           if (m > 0.01) { tx /= m; ty /= m; } else { tx = 0; ty = 0; }
@@ -699,12 +739,16 @@
 
     function update(dt) {
       t += dt;
-      if (winT < 0 && loseT < 0 && player.clock <= 0) time += dt;
+      if (winT < 0 && loseT < 0) {
+        if (player.clock <= 0) time += dt;
+        runT += dt;
+        if (rec) { recT += dt; while (recT >= 0.1) { recT -= 0.1; rec.add(player.x, player.y); } }
+      }
       for (var si = 0; si < slime.length; si++) if (slime[si] > 0) slime[si] = Math.max(0, slime[si] - dt * 0.12);
       hintCd = Math.max(0, hintCd - dt);
       npcs.forEach(function (n) { n.talkCd = Math.max(0, n.talkCd - dt); n.pop = Math.max(0, n.pop - dt * 2); });
       flowT -= dt; if (flowT <= 0) { computeFlow(); flowT = 0.3; }
-      updatePlayer(dt); updateItems(dt); updatePests(dt); updateParts(dt);
+      updatePlayer(dt); updateItems(dt); updatePests(dt * pestRate); updateParts(dt);
       for (var i = 0; i < infest.length; i++) if (infest[i] !== infestTarget[i]) infest[i] += (infestTarget[i] - infest[i]) * Math.min(1, dt * 2.5);
       cam.shake = Math.max(0, cam.shake - dt * 1.6);
       hudT -= dt; if (hudT <= 0) { hudT = 0.1; sendHud(); }
@@ -714,7 +758,7 @@
       if (!opts.onHud) return;
       var g = goalState();
       var h = { hearts: player.hearts, maxHearts: maxHearts, shield: player.shield, time: Math.floor(time * 10) / 10, par: L.par || 60,
-        dash: player.dashCd > 0 ? 1 - player.dashCd / (0.9 * (perks.quickdash ? 0.7 : 1)) : 1, coins: stats.coins,
+        dash: player.dashCd > 0 ? 1 - player.dashCd / dashEvery : 1, coins: stats.coins,
         found: items.filter(function (i) { return i.taken; }).length, totalItems: totalItems, tea: player.tea > 0,
         goals: g, chopsticks: stats.chopsticks, postcard: stats.postcard, bosses: bossNames,
         buffs: { magnet: Math.ceil(player.magnet), anise: Math.ceil(player.anise), clock: Math.ceil(player.clock), tea: Math.ceil(player.tea),
@@ -730,6 +774,7 @@
           coins: stats.coins, pests: stats.pests, crates: stats.crates, damage: stats.damage, chopsticks: stats.chopsticks, postcard: stats.postcard,
           knobs: stats.knobs, bonuses: stats.bonuses };
         res.hearts = player.hearts;
+        if (rec) { res.run = rec.text(); res.run_time = Math.round(runT * 100) / 100; }
         emit('win', { result: res, goals: goalState(), totalItems: totalItems, found: items.filter(function (i) { return i.taken; }).length });
       } else emit('lose', { by: lastHit, goals: goalState(), time: Math.round(time * 10) / 10, totalItems: totalItems,
         found: items.filter(function (i) { return i.taken; }).length });
@@ -802,12 +847,25 @@
       });
       nests.forEach(function (n) { if (n.alive) list.push({ y: n.y, f: function () { Art.drawNest(c, n.x * S, n.y * S, S * 0.45, { t: t, hp: n.hp, maxHp: n.maxHp, flash: n.flash > 0 }); } }); });
       npcs.forEach(function (n) { list.push({ y: n.y, f: function () { Art.drawNPC(c, n.e.style, n.x * S, n.y * S, S * 0.4 * (1 + n.pop * 0.25), { t: t, happy: n.done }); } }); });
+      if (ghost && ghost.pts.length > 3 && winT < 0) {
+        var gi = Math.min(ghost.pts.length / 2 - 1, runT * 10), g0 = Math.floor(gi), g1 = Math.min(ghost.pts.length / 2 - 1, g0 + 1), gf = gi - g0;
+        var gx = ghost.pts[g0 * 2] * (1 - gf) + ghost.pts[g1 * 2] * gf, gy = ghost.pts[g0 * 2 + 1] * (1 - gf) + ghost.pts[g1 * 2 + 1] * gf;
+        var gdx = ghost.pts[g1 * 2] - ghost.pts[g0 * 2], gdy = ghost.pts[g1 * 2 + 1] - ghost.pts[g0 * 2 + 1];
+        list.push({ y: gy - 0.01, f: function () {
+          c.globalAlpha = 0.5;
+          Art.drawBun(c, gx * S, gy * S - S * 0.06, S * 0.34, { t: t, hat: ghost.hat, costume: ghost.costume, lookX: clamp(gdx * 4, -1, 1), lookY: clamp(gdy * 4, -1, 1), face: g0 === g1 ? 'joy' : 'happy', tint: '#dff1ff', noShadow: true });
+          c.globalAlpha = 0.9; c.setLineDash([4, 4]); Art.circle(c, gx * S, gy * S, S * 0.46, null, '#ffffff', 2); c.setLineDash([]);
+          c.font = '700 ' + Math.max(12, Math.round(S * 0.24)) + 'px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 3; c.strokeStyle = '#3d2416'; c.fillStyle = '#dff1ff';
+          c.strokeText(ghost.name, gx * S, gy * S - S * 0.62); c.fillText(ghost.name, gx * S, gy * S - S * 0.62); c.globalAlpha = 1;
+        } });
+      }
       pests.forEach(function (p) {
         if (!p.alive) return;
         list.push({ y: p.y + ((p.k === 'fly' || p.k === 'gull' || p.k === 'wasp' || p.k === 'queen') ? 0.5 : 0), f: function () {
           Art.drawPest(c, p.k, p.x * S, p.y * S, p.r * S * 1.05, { t: t + p.id * 5, ang: p.ang, hp: p.hp, maxHp: p.maxHp, flash: p.flash > 0,
             chasing: p.chasing || p.state === 'charge' || p.state === 'dive' || p.state === 'dart', swooping: p.state === 'swoop' || p.state === 'dive',
-            alert: p.state === 'aim', hidden: p.k === 'spider' && p.state === 'hide', z: p.z || 0, dizzy: p.state === 'dizzy' || p.state === 'tired', small: p.small });
+            alert: p.state === 'aim', hidden: p.k === 'spider' && p.state === 'hide', z: p.z || 0, dizzy: p.state === 'dizzy' || p.state === 'tired', small: p.small,
+            safe: p.stun > 0 || harmless(p), resting: p.state === 'rest' });
         } });
       });
       var pl = player;
@@ -828,7 +886,7 @@
           Art.circle(c, pl.x * S, pl.y * S, S * 0.6, 'rgba(255,214,80,.6)'); c.globalAlpha = a;
           if (Math.random() < 0.3) sparkle(pl.x + rnd(-0.3, 0.3), pl.y + rnd(-0.3, 0.3), 1, '#ffe08a');
         }
-        Art.drawBun(c, pl.x * S, pl.y * S - S * 0.06, S * pl.r * (1 + fill * 0.12), { t: t, sx: sxx, sy: syy, fill: fill, hat: opts.hat, lookX: pl.lookX, lookY: pl.lookY,
+        Art.drawBun(c, pl.x * S, pl.y * S - S * 0.06, S * pl.r * (1 + fill * 0.12), { t: t, sx: sxx, sy: syy, fill: fill, hat: opts.hat, costume: opts.costume, lookX: pl.lookX, lookY: pl.lookY,
           back: pl.lookY < -0.75 && Math.abs(pl.lookX) < 0.5, face: loseT >= 0 ? 'ouch' : dash ? 'dash' : (pl.inv > 0 ? 'ouch' : winT >= 0 ? 'joy' : 'happy') });
         if (pl.shield) { c.globalAlpha = 0.35 + 0.15 * Math.sin(t * 5); Art.circle(c, pl.x * S, pl.y * S, S * 0.52, null, '#9fd8ff', 3); }
         c.globalAlpha = 1;
@@ -861,7 +919,7 @@
         c.font = '700 ' + Math.round(S * 0.24) + 'px Fredoka, sans-serif'; c.textAlign = 'center';
         c.lineWidth = 3; c.strokeStyle = 'rgba(61,36,22,.85)'; c.fillStyle = '#fff';
         c.strokeText(e.name || '', bx, n.y * S + S * 0.72); c.fillText(e.name || '', bx, n.y * S + S * 0.72);
-        var text = n.done ? '♥' : (it ? it.emoji : '?') + ' ' + Math.min(bag[e.wants] || 0, e.count || 1) + '/' + (e.count || 1);
+        var text = n.done ? '♥' : (it ? it.emoji : '?') + ' ' + Math.min(bag[e.wants] || 0, e.count || 1) + '/' + (e.count || 1) + ((bag[e.wants] || 0) >= (e.count || 1) ? ' ✓' : '');
         c.font = '700 ' + Math.round(S * 0.26) + 'px Fredoka, "Segoe UI Emoji", sans-serif';
         var w = c.measureText(text).width + S * 0.3, hh = S * 0.42, bob = Math.sin(t * 3 + n.idx) * S * 0.04;
         Art.rr(c, bx - w / 2, by - hh / 2 + bob, w, hh, hh / 2);
@@ -949,14 +1007,16 @@
       }
       c.drawImage(mapImg, ox, oy, W * s, H * s);
       for (var yy = 0; yy < H; yy++) for (var xx = 0; xx < W; xx++) { var v = infest[yy * W + xx]; if (v > 0.1) { c.fillStyle = 'rgba(120,40,160,' + (0.5 * v) + ')'; c.fillRect(ox + xx * s, oy + yy * s, s, s); } }
-      function dot(x, y, col, r) { Art.circle(c, ox + x * s, oy + y * s, r || Math.max(1.6, s * 0.45), col, '#3d2416', 1); }
-      items.forEach(function (it) { if (!it.taken) dot(it.x, it.y, MEATS[it.k] ? '#e0483a' : '#5e9c4a'); });
-      npcs.forEach(function (n) { if (!n.done) dot(n.x, n.y, '#3d8fd1', Math.max(2.4, s * 0.6)); });
-      nests.forEach(function (n) { if (n.alive) dot(n.x, n.y, '#a35bd6', Math.max(2.4, s * 0.6)); });
-      pickups.forEach(function (pk) { if (!pk.taken && (pk.k === 'knob' || pk.k === 'timer')) dot(pk.x, pk.y, stovesOff ? '#9fd8ff' : '#3d8fd1', Math.max(2.2, s * 0.55)); });
-      pests.forEach(function (p) { if (p.alive && BOSS[p.k]) dot(p.x, p.y, '#e0483a', Math.max(2.8, s * 0.7)); });
-      dot(exitE.x, exitE.y, goalState().ok ? '#f4b63c' : '#9a7a62', Math.max(2.6, s * 0.7));
-      dot(player.x, player.y, '#ffffff', Math.max(3, s * 0.75));
+      // Every kind has its own shape, so the map reads without colour: meat square, other food small dot, neighbour
+      // diamond, nest cross, knob plus, boss star, steamer ring (filled when open), you a ringed dot.
+      function mark(shape, x, y, col, r) { Art.mapMark(c, shape, ox + x * s, oy + y * s, r || Math.max(1.6, s * 0.45), col); }
+      items.forEach(function (it) { if (!it.taken) { if (MEATS[it.k]) mark('square', it.x, it.y, '#e0483a', Math.max(2, s * 0.5)); else mark('dot', it.x, it.y, '#8fd07a', Math.max(1.4, s * 0.36)); } });
+      npcs.forEach(function (n) { if (!n.done) mark('diamond', n.x, n.y, '#7ec8ff', Math.max(3.2, s * 0.8)); });
+      nests.forEach(function (n) { if (n.alive) mark('cross', n.x, n.y, '#d9b8ff', Math.max(3, s * 0.7)); });
+      pickups.forEach(function (pk) { if (!pk.taken && (pk.k === 'knob' || pk.k === 'timer')) mark('plus', pk.x, pk.y, stovesOff ? '#9a7a62' : '#9fd8ff', Math.max(3, s * 0.7)); });
+      pests.forEach(function (p) { if (p.alive && BOSS[p.k]) mark('star', p.x, p.y, '#ffb3a8', Math.max(4, s * 0.95)); });
+      mark(goalState().ok ? 'ringfull' : 'ring', exitE.x, exitE.y, '#f4b63c', Math.max(3.2, s * 0.8));
+      mark('you', player.x, player.y, '#ffffff', Math.max(3, s * 0.75));
       c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1;
       c.strokeRect(ox + cam.x * s, oy + cam.y * s, viewW / S * s, viewH / S * s);
     }
@@ -984,10 +1044,12 @@
     var ro = window.ResizeObserver ? new ResizeObserver(resize) : null;
     if (ro) ro.observe(canvas); else window.addEventListener('resize', resize);
     resize(); computeFlow();
+    if (opts.record) rec = BB.Run.recorder(player.x, player.y);
     raf = requestAnimationFrame(frame);
 
     return {
       start: function () { running = true; paused = false; last = 0; },
+      isRunning: function () { return running && !paused; },
       pause: function () { paused = true; keys = {}; },
       resume: function () { paused = false; last = 0; },
       isPaused: function () { return paused; },
@@ -999,6 +1061,8 @@
         window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKey); window.removeEventListener('blur', onBlur);
         if (ro) ro.disconnect(); else window.removeEventListener('resize', resize);
       },
+      // for tests: run `n` ticks of `dt` without waiting for the screen (tools/live/remix_proof.mjs)
+      step: function (n, dt) { for (var i = 0; i < n && !ended; i++) update(dt); return ended; },
       // for tests and the editor
       debug: function () { return { player: player, pests: pests, nests: nests, npcs: npcs, items: items, pickups: pickups, stats: stats, picked: picked, bag: bag, goals: goalState(), time: time, tiles: tiles, exit: exitE, stovesOff: stovesOff, stoveT: stoveT, slime: slime }; },
       teleport: function (x, y) { player.x = x; player.y = y; snapCam(); }

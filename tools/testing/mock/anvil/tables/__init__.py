@@ -69,6 +69,7 @@ class Table:
         m = self.search(**kw)
         if len(m) > 1: raise Exception('more than one row')
         return m[0] if m else None
+    def delete_all_rows(self): self.rows = []
     def get_by_id(self, i): return next((r for r in self.rows if r._id == i), None)
 
 

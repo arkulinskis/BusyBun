@@ -125,6 +125,20 @@ HATS = [
 ]
 HAT_BY_KEY = {h["key"]: h for h in HATS}
 
+# Costumes: the Play Pass (one payment, looks only: never speed, hearts or coins). Drawn in theme/assets/bb-costumes.js
+# with the same keys; hats still sit on top. Who may wear one is decided by the server (Lifetime.unlocked).
+COSTUMES = [
+    {"key": "panda", "name": "Panda", "desc": "Black, white and full of dumplings."},
+    {"key": "space", "name": "Space Bun", "desc": "One small roll for a bun."},
+    {"key": "dragon", "name": "Dragon Dance", "desc": "For parades, and for Tuesdays."},
+    {"key": "strawberry", "name": "Strawberry", "desc": "Technically a dessert now."},
+    {"key": "bee", "name": "Busy Bee", "desc": "The wasps are confused."},
+    {"key": "pirate", "name": "Pirate", "desc": "X marks the steamer."},
+    {"key": "robot", "name": "Robot Bun", "desc": "Beep. Dough. Beep."},
+    {"key": "yeti", "name": "Yeti", "desc": "Fluffy outside, warm inside."},
+]
+COSTUME_BY_KEY = {c["key"]: c for c in COSTUMES}
+
 # Badges: checked after every action. `stat`/`at` badges compare a stats counter.
 BADGES = [
     {"key": "first_bite", "name": "First Bite", "emoji": "🥟", "desc": "Finish your first level."},
@@ -278,6 +292,44 @@ DISH_TWIST_BY_KEY = {t["key"]: t for t in DISH_TWISTS}
 DISH_DAYS = [("Easy Monday", 0.0, 0.25), ("Gentle Tuesday", 0.1, 0.35), ("Warm Wednesday", 0.2, 0.5),
              ("Toasty Thursday", 0.3, 0.6), ("Hot Friday", 0.4, 0.75), ("Sizzling Saturday", 0.55, 0.9),
              ("Spicy Sunday", 0.7, 1.0)]
+
+# The weekly remix: an old level with one funny rule, the same for everyone from Monday to Sunday (rules.remix_of), with
+# one loadout: 4 hearts, no perks. rule keys: mirror is done to the level's data (rules.remix_data), the others by the
+# engine (bb-engine.js: opts.rule). REMIX_LEVELS: levels an autopilot finished in the real engine under EVERY rule below
+# (tools/live/remix_proof.mjs), as (level key, rules.data_hash): a level edited since then is left out.
+REMIX: dict = {"coins": 60, "hearts": 4, "epoch": "2026-12-21"}
+REMIX_RULES = [
+    {"key": "shy", "name": "Scaredy pests", "emoji": "🙈", "desc": "The pests are afraid of you. They run away!"},
+    {"key": "tiny", "name": "Tiny bun", "emoji": "🤏", "desc": "Somebody left you in the steamer too long. You shrank."},
+    {"key": "mirror", "name": "Back to front", "emoji": "🪞", "desc": "The whole kitchen is a mirror. Left is right."},
+    {"key": "giants", "name": "Big sleepy pests", "emoji": "🐘", "desc": "The pests ate everything. Huge, and very slow."},
+    {"key": "ice", "name": "Buttered floor", "emoji": "🧈", "desc": "Someone buttered the whole floor. Wheee!"},
+    {"key": "zoom", "name": "Endless dash", "emoji": "🚀", "desc": "Your Steam Dash is ready again right away."},
+]
+REMIX_RULE_BY_KEY = {x["key"]: x for x in REMIX_RULES}
+REMIX_LEVELS: list = [
+    ("kitchen-2", 2788083582), ("kitchen-3", 3074429527), ("market-1", 3093963593), ("market-2", 2768426394),
+    ("dimsum-1", 3091494275), ("dimsum-2", 3022975990), ("dimsum-3", 271445767), ("spice-1", 1764560834),
+    ("spice-2", 1229800476), ("spice-3", 114381692), ("harbour-1", 3354020226), ("harbour-2", 2997967934),
+    ("harbour-3", 251747543), ("banquet-1", 203631318), ("banquet-2", 3540428926), ("noodle-2", 1835872549),
+    ("noodle-3", 3532371476), ("noodle-4", 4095248534), ("noodle-6", 1622611072), ("noodle-7", 3361612007),
+    ("noodle-8", 2235151672), ("noodle-9", 3435864154), ("noodle-10", 743442349), ("bakery-1", 2466103564),
+    ("bakery-2", 982300581), ("bakery-3", 3541371650), ("bakery-4", 3127548446), ("bakery-6", 3758697509),
+    ("bakery-8", 1819485067), ("bakery-9", 196017739), ("garden-1", 1560794724), ("garden-2", 2150724744),
+    ("garden-3", 4050565401), ("garden-4", 539580821), ("garden-7", 532986458), ("garden-10", 772859875),
+    ("lake-1", 279441763), ("lake-2", 2655366501), ("lake-3", 1549498369), ("lake-4", 466068946),
+    ("lake-6", 2645079900), ("lake-7", 2240479915), ("terrace-1", 818467453), ("terrace-2", 3452995485),
+    ("terrace-4", 1549944853), ("terrace-6", 2214203952), ("terrace-7", 3673850207), ("orchard-1", 2925723180),
+    ("orchard-2", 4258936172), ("orchard-4", 843597941),
+]
+
+# Difficulty help: after this many losses in a row on a level, offer calmer pests or a skip.
+HELP_AFTER = 3
+CALM_PESTS = 0.55  # how fast the pests are with that help
+
+# The level maker (server_code/Maker.py checks the same limits). No free text in a level except its name.
+MAKER: dict = {"w": (10, 24), "h": (8, 18), "items": 30, "pests": 14, "nests": 3, "npcs": 3, "pickups": 16, "live": 12}
+MAKER_PICKUPS = ("coin", "heart", "tea", "magnet", "bubble", "bag", "anise", "clock", "knob", "timer")
 
 
 def public():

@@ -24,7 +24,7 @@ def admin_whoami():
     u = anvil.users.get_user()
     if u is None:
         return {"signed_in": False}
-    return {"signed_in": True, "email": u["email"], "name": u["display_name"] or (u["email"] or "").split("@")[0],
+    return {"signed_in": True, "email": u["email"], "name": G.public_name(u),
             "is_admin": G.is_admin(u)}
 
 

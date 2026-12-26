@@ -14,6 +14,7 @@ from anvil.tables import app_tables
 
 from . import Catalog as C
 from . import Levels as L
+from . import Lifetime
 from . import rules as R
 from . import AdminAccess
 
@@ -184,8 +185,16 @@ def is_admin(u):
     return False
 
 
+def public_name(u):
+    """The name other people see (leaderboards, friend races). Accounts used to get the first part of their email
+    address as a name: that one is never shown, only a name the player typed."""
+    name = re.sub(r"\s+", " ", str((u["display_name"] if u is not None else None) or "")).strip()[:24]
+    mail = str((u["email"] if u is not None else None) or "").split("@")[0][:24]
+    return "A busy bun" if not name or name == mail.strip() else name
+
+
 def _me(u):
-    return {"name": u["display_name"] or (u["email"] or "Bun").split("@")[0], "email": u["email"],
+    return {"name": public_name(u), "named": public_name(u) != "A busy bun", "email": u["email"],
             "is_admin": is_admin(u), "guest": False}
 
 
@@ -222,12 +231,10 @@ def get_state(today=None):
     u = _user()
     t = _client_today(today)
     jr = journey()
-    p = _load(u)
+    p = _check_costume(_load(u), u)
     if u["progress"] is None:
         u["progress"] = p
     u["last_played"] = _now()
-    if not u["display_name"]:
-        u["display_name"] = (u["email"] or "Bun").split("@")[0][:24]
     return _ok(p, jr, t, _me(u))
 
 
@@ -305,7 +312,7 @@ def import_guest(progress, today=None):
         jr = journey()
         known = {l["key"] for t in jr for l in t["levels"]}
         g["levels"] = {k: v for k, v in g["levels"].items() if k in known}
-        u["progress"] = g
+        u["progress"] = _check_costume(g, u)
     return get_state(today)
 
 
@@ -356,9 +363,17 @@ def sync(delta, sync_id, finishes=None, today=None):
             row = lv["_row"]
             row["clears"] = (row["clears"] or 0) + 1
             _save_score(u, row, tm, sum(1 for x in rec.get("stars", []) if x))
+        _check_costume(p, u)
         u["progress"] = p
         u["last_played"] = _now()
     return _ok(p, jr, t, _me(u), {"applied": applied}, full=False)
+
+
+def _check_costume(p, u):
+    """Only the Play Pass (Lifetime.unlocked) wears a costume; without it the bun is simply itself again."""
+    if p.get("costume", "none") != "none" and not Lifetime.unlocked(u):
+        p["costume"] = "none"
+    return p
 
 
 def _save_score(u, level_row, t, stars):
@@ -378,7 +393,7 @@ def _board(level_row, u=None, n=10):
     you = None
     for i, r in enumerate(rows):
         usr = r["user"]
-        name = (usr["display_name"] or "Bun") if usr is not None else "Bun"
+        name = public_name(usr)
         entry = {"rank": i + 1, "name": name, "time": r["time"], "stars": int(r["stars"] or 0), "you": usr == u}
         if i < n:
             out.append(entry)

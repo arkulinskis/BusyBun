@@ -317,6 +317,7 @@
       ctx.strokeStyle = 'rgba(160,170,185,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.06);
       ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.3, 0, TAU); ctx.stroke();
       ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.15, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + s * 0.24, y + s * 0.76); ctx.lineTo(x + s * 0.76, y + s * 0.24); ctx.strokeStyle = '#d8dde6'; ctx.stroke();   // a bar across: off
       return;
     }
     var g = 0.55 + 0.45 * Math.sin(t * 5 + x * 0.05);
@@ -324,7 +325,10 @@
     ctx.lineWidth = Math.max(1.5, s * 0.07);
     ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.3, 0, TAU); ctx.stroke();
     ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.15, 0, TAU); ctx.stroke();
-    if (!safe) { ctx.fillStyle = 'rgba(255,120,40,' + (0.12 * g) + ')'; ctx.fillRect(x, y, s, s); }
+    if (!safe) {
+      ctx.fillStyle = 'rgba(255,120,40,' + (0.12 * g) + ')'; ctx.fillRect(x, y, s, s);
+      flame(ctx, x + s / 2, y + s * (0.5 - 0.02 * Math.sin(t * 9 + x)), s * (0.24 + 0.03 * g)); ctx.fillStyle = '#ffd34d'; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.035); ctx.stroke();
+    }
   };
   Art.drawConveyor = function (ctx, x, y, s, dir, t) {
     ctx.fillStyle = '#5a5560'; ctx.fillRect(x, y, s, s);
@@ -383,6 +387,8 @@
     if (ch === '=') {
       puddle(ctx, tiles, tx, ty, x, y, s, '=', th.slick || 'rgba(244,190,60,.6)');
       if (hash(tx, ty) > 0.4) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ellipse(ctx, x + s * (0.25 + 0.4 * hash(ty, tx)), y + s * 0.4, s * 0.13, s * 0.05, ctx.fillStyle, null, 0, -0.4); }
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1, s * 0.045); ctx.lineCap = 'round'; ctx.beginPath();   // slippery: long skid lines
+      ctx.moveTo(x + s * 0.2, y + s * 0.72); ctx.bezierCurveTo(x + s * 0.35, y + s * 0.58, x + s * 0.5, y + s * 0.86, x + s * 0.8, y + s * 0.68); ctx.stroke();
       return;
     }
     if (ch === '%') {
@@ -390,6 +396,8 @@
       var hb = hash(tx, ty);
       circle(ctx, x + s * (0.2 + 0.5 * hb), y + s * (0.3 + 0.3 * hash(ty, tx)), s * 0.07, 'rgba(165,85,45,.95)');
       if (hb > 0.5) circle(ctx, x + s * 0.7, y + s * 0.7, s * 0.045, 'rgba(165,85,45,.95)');
+      ctx.strokeStyle = 'rgba(255,214,170,.42)'; ctx.lineWidth = Math.max(1, s * 0.035); ctx.beginPath();   // sticky: a grid
+      for (var sg = 1; sg < 3; sg++) { ctx.moveTo(x + s * sg / 3, y + s * 0.16); ctx.lineTo(x + s * sg / 3, y + s * 0.84); ctx.moveTo(x + s * 0.16, y + s * sg / 3); ctx.lineTo(x + s * 0.84, y + s * sg / 3); } ctx.stroke();
       return;
     }
     if (ch === 'R' || ch === 'L' || ch === 'U' || ch === 'D') return Art.drawConveyor(ctx, x, y, s, ch, t || 0);
@@ -403,6 +411,14 @@
   };
 
   /* ================================================================ the bun */
+  function bunPath(ctx, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(-w, h * 0.5);
+    ctx.bezierCurveTo(-w * 1.12, -h * 0.45, -w * 0.55, -h * 1.02, 0, -h * 1.0);
+    ctx.bezierCurveTo(w * 0.55, -h * 1.02, w * 1.12, -h * 0.45, w, h * 0.5);
+    ctx.quadraticCurveTo(0, h * 0.86, -w, h * 0.5);
+    ctx.closePath();
+  }
   Art.drawBun = function (ctx, x, y, r, o) {
     o = o || {};
     var t = o.t || 0, sx = o.sx || 1, sy = o.sy || 1;
@@ -411,17 +427,14 @@
     ctx.translate(x, y + r * 0.5);
     ctx.scale(sx, sy);
     ctx.translate(0, -r * 0.5);
-    var w = r * 1.02, h = r * 0.95;
+    var w = r * 1.02, h = r * 0.95, cos = o.costume && Art.COSTUMES ? Art.COSTUMES[o.costume] : null;
+    if (cos && cos.back) { ctx.save(); cos.back(ctx, r, t, o); ctx.restore(); }
     // body
-    ctx.beginPath();
-    ctx.moveTo(-w, h * 0.5);
-    ctx.bezierCurveTo(-w * 1.12, -h * 0.45, -w * 0.55, -h * 1.02, 0, -h * 1.0);
-    ctx.bezierCurveTo(w * 0.55, -h * 1.02, w * 1.12, -h * 0.45, w, h * 0.5);
-    ctx.quadraticCurveTo(0, h * 0.86, -w, h * 0.5);
-    ctx.closePath();
+    bunPath(ctx, w, h);
     var g = ctx.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, 0, r * 1.25);
     g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, o.tint || '#fbf1e1'); g.addColorStop(1, '#e9d0ab');
     ctx.fillStyle = g; ctx.fill();
+    if (cos && cos.body) { ctx.save(); ctx.clip(); cos.body(ctx, r, t, o); ctx.restore(); bunPath(ctx, w, h); }
     // filling showing through the dough
     if (o.fill > 0) {
       ctx.save(); ctx.clip();
@@ -430,6 +443,7 @@
       fg.addColorStop(0, 'rgba(200,90,55,' + (0.32 * f) + ')'); fg.addColorStop(1, 'rgba(200,90,55,0)');
       ctx.fillStyle = fg; ctx.fillRect(-r * 1.2, -r, r * 2.4, r * 2);
       ctx.restore();
+      bunPath(ctx, w, h);
     }
     ctx.lineWidth = Math.max(1.5, r * 0.085); ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke();
     // pleats on top
@@ -462,6 +476,7 @@
       else if (face === 'joy') { ctx.beginPath(); ctx.arc(fx, fy + r * 0.16, r * 0.13, 0.1, Math.PI - 0.1); ctx.closePath(); ctx.fillStyle = '#b8352a'; ctx.fill(); ctx.stroke(); }
       else { ctx.moveTo(fx - r * 0.12, fy + r * 0.18); ctx.quadraticCurveTo(fx - r * 0.06, fy + r * 0.27, fx, fy + r * 0.19); ctx.quadraticCurveTo(fx + r * 0.06, fy + r * 0.27, fx + r * 0.12, fy + r * 0.18); ctx.stroke(); }
     }
+    if (cos && cos.front) { ctx.save(); cos.front(ctx, r, t, o, fx, fy); ctx.restore(); }
     if (o.hat && o.hat !== 'none') Art.drawHat(ctx, o.hat, 0, top + r * 0.05, r, t, o.back);
     ctx.restore();
   };
@@ -545,6 +560,46 @@
   }
   Art.star = star;
 
+  /* Marks that work without colour ------------------------------------------------------------------------------
+     dangerRing: a toothed ring under everything that hurts to touch right now (gone while a pest rests or is dizzy).
+     mapMark: the minimap's shapes. Hot stoves get flames, cold ones a bar; oil has shine lines, sauce has a grid;
+     ingredients carry their rarity as pips. All of it is always on: there is no setting to find. */
+  var RINGS = {};
+  Art.dangerRing = function (ctx, x, y, r, t) {
+    var k = Math.round(r), rg = RINGS[k];
+    if (!rg) {
+      if (Object.keys(RINGS).length > 40) RINGS = {};
+      var pad = 4, sz = (k + pad) * 2, c = document.createElement('canvas'); c.width = c.height = sz * 2;
+      var g = c.getContext('2d'); g.scale(2, 2); g.translate(sz / 2, sz / 2); g.scale(1, 0.72);
+      g.beginPath(); for (var i = 0; i < 24; i++) { var a = i / 24 * TAU, q = i % 2 ? k * 0.8 : k * 1.04; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath();
+      g.lineJoin = 'round'; g.lineWidth = 3.4; g.strokeStyle = INK; g.stroke(); g.lineWidth = 1.7; g.strokeStyle = '#fff7ea'; g.stroke();
+      rg = RINGS[k] = { c: c, s: sz };
+    }
+    var a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * 0.85;
+    ctx.drawImage(rg.c, x - rg.s / 2, y + r * 0.18 - rg.s / 2, rg.s, rg.s); ctx.globalAlpha = a0;
+  };
+  Art.mapMark = function (ctx, shape, x, y, r, col) {
+    ctx.beginPath(); ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.lineJoin = 'round';
+    if (shape === 'square') ctx.rect(x - r, y - r, r * 2, r * 2);
+    else if (shape === 'diamond') { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); }
+    else if (shape === 'star') { for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.closePath(); }
+    else if (shape === 'cross' || shape === 'plus') {
+      var d = shape === 'cross' ? r * 0.8 : r;
+      if (shape === 'cross') { ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); }
+      else { ctx.moveTo(x - d, y); ctx.lineTo(x + d, y); ctx.moveTo(x, y - d); ctx.lineTo(x, y + d); }
+      ctx.lineCap = 'round'; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke(); return;
+    }
+    else ctx.arc(x, y, r, 0, TAU);
+    if (shape === 'ring') { ctx.lineWidth = 3.4; ctx.stroke(); ctx.lineWidth = 1.7; ctx.strokeStyle = col; ctx.stroke(); return; }
+    ctx.fill(); ctx.stroke();
+    if (shape === 'ringfull') { ctx.beginPath(); ctx.arc(x, y, r + 2.4, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = col; ctx.stroke(); }
+    if (shape === 'you') { ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, TAU); ctx.fillStyle = INK; ctx.fill(); }
+  };
+  function flame(ctx, x, y, s) {
+    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x + s * 0.75, y - s * 0.1, x + s * 0.5, y + s * 0.45); ctx.quadraticCurveTo(x, y + s * 0.95, x - s * 0.5, y + s * 0.45);
+    ctx.quadraticCurveTo(x - s * 0.65, y, x - s * 0.2, y - s * 0.25); ctx.quadraticCurveTo(x - s * 0.05, y - s * 0.55, x, y - s); ctx.closePath();
+  }
+
   /* ================================================================ pests */
   Art.drawPest = function (ctx, kind, x, y, r, o) {
     o = o || {};
@@ -552,6 +607,7 @@
     var flyer = kind === 'fly' || kind === 'gull' || kind === 'wasp' || kind === 'queen';
     if (!flyer) shadow(ctx, x, y + r * 0.55, r * 0.8 * (1 - (o.z || 0) * 0.5), r * 0.25, 0.2);
     else shadow(ctx, x, y + r * 1.2, r * 0.55, r * 0.18, 0.15);
+    if (!o.safe && !o.hidden && !o.plain) Art.dangerRing(ctx, x, y + (flyer ? r * 0.2 : 0), r * 1.34, t);
     ctx.save();
     ctx.translate(x, y - (flyer ? r * 0.4 : 0) - (o.z || 0) * r * 2);
     if (o.hidden) ctx.globalAlpha = 0.3 + 0.08 * Math.sin(t * 3);
@@ -704,6 +760,15 @@
         break;
     }
     ctx.restore();
+    if (o.resting) {   // asleep or worn out: safe to walk past, said with letters, not with a colour
+      ctx.save(); ctx.font = '700 ' + Math.max(11, Math.round(r * 0.9)) + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3;
+      ctx.strokeStyle = INK; ctx.fillStyle = '#fff'; var zy = y - r * 1.5 - Math.sin(t * 3) * r * 0.12; ctx.strokeText('z z', x + r * 0.4, zy); ctx.fillText('z z', x + r * 0.4, zy); ctx.restore();
+    }
+    if (o.chasing && !o.dizzy) {   // after you: two angry brows over the pest
+      ctx.save(); ctx.lineCap = 'round'; var by = y - r * (flyer ? 1.45 : 1.12);
+      [[6, '#fff7ea'], [3, INK]].forEach(function (b) { ctx.lineWidth = Math.max(b[0] * 0.6, r * 0.05 * b[0]); ctx.strokeStyle = b[1]; ctx.beginPath(); ctx.moveTo(x - r * 0.55, by - r * 0.2); ctx.lineTo(x - r * 0.12, by); ctx.moveTo(x + r * 0.55, by - r * 0.2); ctx.lineTo(x + r * 0.12, by); ctx.stroke(); });
+      ctx.restore();
+    }
     if (o.dizzy) {
       for (var dz = 0; dz < 3; dz++) { var da = t * 4 + dz * 2.1; ctx.fillStyle = '#fff6c2'; star(ctx, x + Math.cos(da) * r * 0.8, y - r * 1.0 + Math.sin(da) * r * 0.25, r * 0.22); }
     }
@@ -712,7 +777,7 @@
     if (o.maxHp > 1) {
       var bossBar = kind === 'king' || kind === 'queen';
       var py = y - r * (bossBar ? 1.55 : 1.25) - (kind === 'queen' ? r * 0.4 : 0), pr = bossBar ? r * 0.09 : r * 0.12, gap = bossBar ? r * 0.22 : r * 0.32;
-      for (var hp = 0; hp < o.maxHp; hp++) circle(ctx, x - (o.maxHp - 1) * gap / 2 + hp * gap, py, pr, hp < o.hp ? '#e0483a' : 'rgba(0,0,0,.25)', INK, 1);
+      for (var hp = 0; hp < o.maxHp; hp++) circle(ctx, x - (o.maxHp - 1) * gap / 2 + hp * gap, py, pr * (hp < o.hp ? 1.15 : 0.8), hp < o.hp ? '#ff6a5a' : 'rgba(255,247,234,.2)', INK, hp < o.hp ? 1.2 : 1);
     }
     if (o.alert) {
       ctx.save(); ctx.font = '900 ' + Math.round(r * 1.2) + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.fillStyle = '#f4b63c';
@@ -751,6 +816,8 @@
   Art.drawGoo = function (ctx, x, y, s, t, a, tx, ty) {
     ctx.fillStyle = 'rgba(80,30,100,' + (0.3 * a) + ')'; ctx.fillRect(x, y, s, s);
     var h = hash(tx, ty);
+    ctx.strokeStyle = 'rgba(255,240,255,' + (0.2 * a) + ')'; ctx.lineWidth = Math.max(1, s * 0.03);   // nest ground: slanted lines
+    ctx.beginPath(); ctx.moveTo(x, y + s * 0.5); ctx.lineTo(x + s * 0.5, y); ctx.moveTo(x, y + s); ctx.lineTo(x + s, y); ctx.moveTo(x + s * 0.5, y + s); ctx.lineTo(x + s, y + s * 0.5); ctx.stroke();
     if (h > 0.45) {
       ctx.fillStyle = 'rgba(60,20,80,' + (0.45 * a) + ')';
       circle(ctx, x + s * (0.2 + 0.6 * h), y + s * (0.3 + 0.4 * hash(ty, tx)), s * (0.1 + 0.06 * Math.sin(t * 3 + h * 9)), ctx.fillStyle);
@@ -891,7 +958,10 @@
     if (item && item.gold && !opts.still) {
       for (var i = 0; i < 3; i++) { var a = t * 2 + i * 2.1; ctx.fillStyle = '#fff6c2'; star(ctx, x + Math.cos(a) * s * 0.42, y + bob + Math.sin(a) * s * 0.3, s * 0.08); }
     }
+    if (item && item.cat === 'meat') ellipse(ctx, x, y + bob + s * 0.24, s * 0.34, s * 0.12, '#fff7ea', INK, Math.max(1, s * 0.035));   // meat comes on a plate: it counts for the goal
     Art.drawEmoji(ctx, item ? item.emoji : '❔', x, y + bob, s * 0.62);
+    var pips = item && item.rarity === 'uncommon' ? 1 : item && item.rarity === 'rare' ? 2 : 0;   // rarity by number, as well as by glow
+    for (var q = 0; q < pips; q++) Art.mapMark(ctx, 'diamond', x + (q - (pips - 1) / 2) * s * 0.17, y + bob - s * 0.38, s * 0.08, '#fff7ea');
   };
   Art.drawCoin = function (ctx, x, y, r, t, still) {
     var sq = still ? 1 : Math.abs(Math.cos(t * 3 + x * 0.05));
@@ -994,6 +1064,8 @@
     ellipse(ctx, x + s * (0.4 + 0.2 * h), y + s * 0.5, s * 0.42, s * 0.32, ctx.fillStyle);
     ctx.fillStyle = 'rgba(255,255,255,' + (0.5 * a) + ')';
     ellipse(ctx, x + s * (0.3 + 0.2 * h), y + s * 0.4, s * 0.1, s * 0.04, ctx.fillStyle, null, 0, -0.4);
+    ctx.strokeStyle = 'rgba(40,70,20,' + (0.5 * a) + ')'; ctx.lineWidth = Math.max(1, s * 0.035); ctx.beginPath();   // slime: rows of drips
+    for (var i = 0; i < 3; i++) { ctx.moveTo(x + s * (0.2 + i * 0.22), y + s * 0.52); ctx.arc(x + s * (0.31 + i * 0.22), y + s * 0.52, s * 0.11, Math.PI, 0, true); } ctx.stroke();
   };
 
   /* ================================================================ small canvases for menus and the editor */

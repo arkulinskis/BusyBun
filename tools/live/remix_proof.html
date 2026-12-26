@@ -1,0 +1,67 @@
+<!doctype html><meta charset="utf-8"><body><canvas id="c" style="width:900px;height:560px"></canvas>
+<script src="../../theme/assets/bb-kit.js"></script><script src="../../theme/assets/bb-art.js"></script><script src="../../theme/assets/bb-costumes.js"></script><script src="../../theme/assets/bb-engine.js"></script>
+<script>
+/* An autopilot in the real engine (no screen, no waiting): picks the nearest useful thing (food it needs, neighbours, nests,
+   the steamer), walks there round walls and stoves, and dashes at pests that come close. window.autopilot(level, opts, seconds) */
+BB.Sound.sfxOn = false; BB.Sound.play = function () {}; BB.haptic = function () {};
+window.requestAnimationFrame = function () { return 0; };
+window.autopilot = function (level, opts, limit) {
+  var out = null, g = BB.Game(document.getElementById('c'), Object.assign({ level: level, perks: [], hat: 'none', record: true,
+    onEvent: function (n, d) { if (n === 'win' || n === 'lose') out = { n: n, d: d }; } }, opts));
+  g.start();
+  var W = level.w, H = level.h, SOLID = BB.Art.SOLID, dt = 1 / 60, avoid = {}, stuck = 0, lx = 0, ly = 0, wig = 0;
+  function bfs(d, from) {   // steps from `from` to every tile; hot stoves cost a lot, crates a little
+    var dist = new Float32Array(W * H).fill(1e9), q = [[0, from]], done = {}; dist[from] = 0;
+    while (q.length) {
+      var bi = 0; for (var i = 1; i < q.length; i++) if (q[i][0] < q[bi][0]) bi = i;
+      var cur = q.splice(bi, 1)[0][1]; if (done[cur]) continue; done[cur] = 1;
+      var x = cur % W, y = (cur / W) | 0;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) {
+        var nx = x + v[0], ny = y + v[1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) return;
+        var ch = d.tiles[ny][nx]; if (SOLID[ch] && ch !== 'X') return;
+        var ni = ny * W + nx, push = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] }[ch];
+        var c = 1 + (ch === '^' && !d.stovesOff ? 9 : 0) + (ch === 'X' ? 3 : 0) + (ch === '%' ? 1 : 0) + (push && push[0] * v[0] + push[1] * v[1] < 0 ? 2 : 0) + (avoid[ni] || 0);
+        if (dist[cur] + c < dist[ni]) { dist[ni] = dist[cur] + c; q.push([dist[ni], ni]); }
+      });
+    }
+    return dist;
+  }
+  var tick = 0, target = null, toT = null;
+  function choose(d) {
+    var p = d.player, me = bfs(d, Math.floor(p.y) * W + Math.floor(p.x)), best = null, bs = 1e9;
+    function offer(o, w) { var v = me[Math.floor(o.y) * W + Math.floor(o.x)] + (w || 0); if (v < bs) { bs = v; best = o; } }
+    if (d.goals.ok) return d.exit;
+    d.pickups.forEach(function (k) { if (k.taken) return; if (k.k === 'heart' && p.hearts < 3) offer(k, -4); else if ((k.k === 'knob' || k.k === 'timer') && !d.stovesOff) offer(k, k.k === 'knob' ? 0 : 12); else if (k.k === 'anise' || k.k === 'bubble') offer(k, 1); });
+    d.items.forEach(function (i) { if (!i.taken) offer(i); });
+    d.npcs.forEach(function (n) { if (!n.done && (d.bag[n.e.wants] || 0) >= (n.e.count || 1)) offer(n, -1); });
+    d.nests.forEach(function (n) { if (n.alive) offer(n, 4); });
+    if (best) return best;
+    var boss = d.pests.filter(function (q) { return q.alive && (q.k === 'king' || q.k === 'queen'); })[0];
+    return boss || d.exit;
+  }
+  while (!out && tick < limit * 60) {
+    var d = g.debug(), p = d.player;
+    if (tick % 20 === 0 || !target || target.taken || target.done || target.alive === false) { target = choose(d); toT = bfs(d, Math.floor(target.y) * W + Math.floor(target.x)); }
+    var tx = Math.floor(p.x), ty = Math.floor(p.y), vx, vy, near = Math.hypot(target.x - p.x, target.y - p.y);
+    if (near < 1.1) { vx = target.x - p.x; vy = target.y - p.y; }
+    else {
+      var bx = tx, by = ty, bv = toT[ty * W + tx];
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (v) { var nx = tx + v[0], ny = ty + v[1]; if (nx < 0 || ny < 0 || nx >= W || ny >= H) return; if (toT[ny * W + nx] < bv) { bv = toT[ny * W + nx]; bx = nx; by = ny; } });
+      vx = bx + 0.5 - p.x; vy = by + 0.5 - p.y;
+      var ch = d.tiles[by][bx]; if (ch === 'X' || (ch === '^' && !d.stovesOff)) g.dash();
+    }
+    var foe = null, fd = 9; d.pests.forEach(function (q) { if (!q.alive) return; var e = Math.hypot(q.x - p.x, q.y - p.y); if (e < fd) { fd = e; foe = q; } });
+    if (foe && fd < 2.1 && d.tiles[ty][tx] !== '^') {
+      if (p.dashCd <= 0) { if (fd < 1.75) { vx = foe.x - p.x; vy = foe.y - p.y; g.dash(); } }
+      else if (fd < 1.5) { vx = vx * 0.4 + (p.x - foe.x) * 1.2; vy = vy * 0.4 + (p.y - foe.y) * 1.2; }
+    }
+    if (target.hp && near < 1.3 && p.dashCd <= 0) g.dash();
+    if (tick % 30 === 0) { if (Math.hypot(p.x - lx, p.y - ly) < 0.12) stuck++; else stuck = 0; lx = p.x; ly = p.y; if (stuck > 1) { wig = 20; } }
+    if (wig > 0) { wig--; vx = Math.sin(tick * 0.7 + stuck); vy = Math.cos(tick * 0.9 + stuck); if (wig === 10) g.dash(); }
+    var m = Math.hypot(vx, vy) || 1; g.setStick(vx / m, vy / m);
+    g.step(1, dt); tick++;
+  }
+  g.destroy();
+  return out ? { won: out.n === 'win', time: out.d.result ? out.d.result.time : out.d.time, hearts: out.d.result ? out.d.result.hearts : 0, by: out.d.by, result: out.d.result } : { won: false, time: limit, by: 'time' };
+};
+</script>

@@ -6,6 +6,7 @@ same code scores a level in the browser (instant, works offline) and on the serv
     new_progress() / normalize(p)        a fresh or cleaned progress dict
     status(p, jr)                        unlocked levels, cleared worlds, totals
     apply_finish / apply_cook / apply_buy_hat / apply_wear / apply_market / apply_daily
+    remix_of(day, jr) / apply_remix      the weekly remix: an old level with one funny rule; apply_skip, apply_costume
     dish_of(day, jr) / apply_dish        the Daily Dish: today's level and twist (same everywhere), a win on it
     diff(base, cur) / merge(p, delta)    offline sync: what changed since the last sync, added on top of the account
 
@@ -122,8 +123,9 @@ def level_of(level_key, jr):
 
 def new_progress():
     return {"v": 1, "coins": 0, "levels": {}, "pantry": {}, "seen": {}, "cooked": {}, "hats": ["none"], "hat": "none",
-            "badges": {}, "stats": {k: 0 for k in STAT_KEYS}, "daily": {"last": None, "streak": 0},
-            "postcards": [], "market": {"day": None, "bought": []}, "sync": [], "dish": {"days": [], "best": None}}
+            "badges": {}, "stats": {k: 0 for k in STAT_KEYS}, "daily": {"last": None, "streak": 0, "savers": 1},
+            "postcards": [], "market": {"day": None, "bought": []}, "sync": [], "dish": {"days": [], "best": None},
+            "costume": "none", "skips": [], "remix": {"weeks": [], "best": None}}
 
 
 def normalize(p):
@@ -157,20 +159,34 @@ def normalize(p):
     for k in STAT_KEYS:
         base["stats"][k] = _int((p.get("stats") or {}).get(k), 0, 10 ** 7)
     d = p.get("daily") or {}
-    base["daily"] = {"last": str(d.get("last"))[:10] if d.get("last") else None, "streak": _int(d.get("streak"), 0, 10 ** 4)}
+    base["daily"] = {"last": str(d.get("last"))[:10] if d.get("last") else None, "streak": _int(d.get("streak"), 0, 10 ** 4),
+                     "savers": _int(d.get("savers", 1), 0, 1)}
     base["postcards"] = [str(x)[:40] for x in _unique(p.get("postcards") or [])][:50]
     m = p.get("market") or {}
     base["market"] = {"day": str(m.get("day"))[:10] if m.get("day") else None,
                       "bought": [str(x)[:30] for x in (m.get("bought") or [])][:20]}
     base["sync"] = [str(x)[:40] for x in (p.get("sync") or []) if x][-SYNC_KEEP:]
     base["dish"] = _clean_dish(p.get("dish"))
+    base["costume"] = p.get("costume") if p.get("costume") in C.COSTUME_BY_KEY else "none"
+    base["skips"] = _clean_skips(p.get("skips"))
+    base["remix"] = _clean_remix(p.get("remix"))
     return base
 
 
-def _clean_dish(d):
+def _clean_skips(x):
+    return [k for k in _unique(x if isinstance(x, list) else []) if isinstance(k, str) and 0 < len(k) < 80][:200]
+
+
+def _clean_remix(d):
+    """{"weeks": Mondays of the weeks won (last 60), "best": {"day": that Monday, "time", "hearts"} of the latest week}."""
+    c = _clean_dish(d if not isinstance(d, dict) else {"days": d.get("weeks"), "best": d.get("best")}, 60)
+    return {"weeks": c["days"], "best": c["best"]}
+
+
+def _clean_dish(d, keep=DISH_KEEP):
     """{"days": the days a Daily Dish was won (sorted, last 31), "best": {"day", "time", "hearts"} for the latest day}."""
     d = d if isinstance(d, dict) else {}
-    days = sorted({str(x)[:10] for x in (d.get("days") or []) if day(x)})[-DISH_KEEP:]
+    days = sorted({str(x)[:10] for x in (d.get("days") or []) if day(x)})[-keep:]
     b = d.get("best")
     best = None
     if isinstance(b, dict) and day(b.get("day")):
@@ -200,19 +216,22 @@ def perks(p):
 def status(p, jr):
     """What's unlocked and cleared, plus totals the screens show."""
     unlocked, cleared = [], []
-    prev_clear = True
+    prev_clear = prev_open = True   # open = every level before it is won or skipped; clear = really won
     levels = p["levels"]
+    skips = p.get("skips") or []
     for t in jr:
         keys = [lv["key"] for lv in t["levels"]]
         done = [k for k in keys if levels.get(k, {}).get("stars", [False])[0]]
-        if prev_clear:
+        past = [k for k in keys if k in done or k in skips]
+        if prev_open:
             for i, k in enumerate(keys):
-                if i == 0 or keys[i - 1] in done:
+                if i == 0 or keys[i - 1] in past:
                     unlocked.append(k)
         t_clear = prev_clear and len(done) == len(keys)
         if t_clear and keys:
             cleared.append(t["key"])
         prev_clear = t_clear
+        prev_open = prev_open and len(past) == len(keys)
     all_keys = [lv["key"] for t in jr for lv in t["levels"]]
     chop_max = sum(1 for t in jr for lv in t["levels"] if totals(lv["data"])["chopsticks"])
     return {
@@ -515,8 +534,14 @@ def apply_daily(p, jr, today):
     d = p["daily"]
     if d["last"] == today.isoformat():
         raise GameError("You've already opened today's box. Come back tomorrow!")
-    yesterday = (today - dt.timedelta(days=1)).isoformat()
-    d["streak"] = d["streak"] + 1 if d["last"] == yesterday else 1
+    last = day(d["last"])
+    gap = (today - last).days if last else 0
+    saved = gap == 2 and d["streak"] > 1 and d.get("savers", 1) > 0   # one missed day: the streak saver covers it
+    d["streak"] = d["streak"] + 1 if gap == 1 or saved else 1
+    if saved:
+        d["savers"] = 0
+    if d["streak"] % C.DAILY["streak_cap"] == 0:
+        d["savers"] = 1   # every 7th box in a row brings a new saver
     d["last"] = today.isoformat()
     coins = C.DAILY["coins"] + C.DAILY["streak_bonus"] * (min(d["streak"], C.DAILY["streak_cap"]) - 1)
     p["coins"] += coins
@@ -526,8 +551,97 @@ def apply_daily(p, jr, today):
         p["pantry"][k] = p["pantry"].get(k, 0) + n
         p["seen"][k] = p["seen"].get(k, 0) + n
     p["stats"]["dailies"] += 1
-    return p, {"coins": coins, "items": items, "streak": d["streak"], "new_items": new,
-               "new_badges": check_badges(p, jr, today)}
+    return p, {"coins": coins, "items": items, "streak": d["streak"], "saved": saved, "savers": d.get("savers", 1),
+               "new_items": new, "new_badges": check_badges(p, jr, today)}
+
+
+# ---------------------------------------------------------------- help on a hard level, costumes
+def apply_skip(p, level_key, jr):
+    """Move on without winning: the next level opens; no stars, coins, badges or "cleared". It can be won later."""
+    level_of(level_key, jr)
+    if level_key not in status(p, jr)["unlocked"]:
+        raise GameError("That level isn't unlocked yet.")
+    if (p["levels"].get(level_key) or {}).get("stars", [False])[0]:
+        raise GameError("You already won this one.")
+    if level_key not in p["skips"]:
+        p["skips"].append(level_key)
+    return p, {"level": level_key}
+
+
+def apply_costume(p, costume, allowed):
+    """Wear a Play Pass costume (looks only). `allowed` = lifetime access; the server checks it again in sync()."""
+    if costume != "none" and costume not in C.COSTUME_BY_KEY:
+        raise GameError("Unknown costume.")
+    if costume != "none" and not allowed:
+        raise GameError("That costume is part of the Play Pass.")
+    p["costume"] = costume
+    return p, {"costume": costume}
+
+
+# ---------------------------------------------------------------- the weekly remix
+def data_hash(data):
+    """A short fingerprint of a level's map (tiles and what stands where): the same number in Python and in the browser."""
+    h = 2166136261
+    text = "|".join(data.get("tiles") or []) + "|" + ";".join(
+        "%s,%s,%d,%d" % (e.get("t"), e.get("k") or "", int(e.get("x", 0)), int(e.get("y", 0))) for e in data.get("ents") or [])
+    for ch in text:
+        h = ((h ^ ord(ch)) * 16777619) & 0xFFFFFFFF
+    return h
+
+
+def week_of(today):
+    """The Monday of this week (a date)."""
+    return today - dt.timedelta(days=today.weekday())
+
+
+def remix_of(today, jr):
+    """This week's remix for everyone: {no, week, level, territory, rule}. The rules take turns, so it is never the same
+    one two weeks running; the level comes from the proven list. None when none of those levels is in the journey."""
+    monday = week_of(today)
+    no = (monday - day(C.REMIX["epoch"])).days // 7 + 1
+    proven = dict(C.REMIX_LEVELS)
+    pool = [(t, lv) for t in jr for lv in t["levels"] if lv["key"] in proven and data_hash(lv["data"]) == proven[lv["key"]]]
+    if not pool:
+        return None
+    t, lv = pool[int(_rng("remix:" + monday.isoformat())() * len(pool))]
+    return {"no": no, "week": monday.isoformat(), "level": lv["key"], "territory": t["key"],
+            "rule": C.REMIX_RULES[(no - 1) % len(C.REMIX_RULES)], "hearts": C.REMIX["hearts"]}
+
+
+def remix_data(data, rule_key):
+    """The level as the remix plays it: "mirror" flips the map left to right (belts turn round too); the other rules
+    leave the map alone (the engine does them)."""
+    if rule_key != "mirror":
+        return data
+    w = int(data["w"])
+    swap = {"L": "R", "R": "L"}
+    out = dict(data)
+    out["tiles"] = ["".join(swap.get(ch, ch) for ch in reversed(row)) for row in data["tiles"]]
+    out["ents"] = [dict(e, x=w - 1 - int(e["x"])) for e in data.get("ents") or []]
+    return out
+
+
+def apply_remix(p, lv, jr, result, today):
+    """A win on this week's remix. The first one of the week pays coins; it never unlocks or clears a journey level."""
+    rx = remix_of(today, jr)
+    if not rx or rx["level"] != lv["key"]:
+        raise GameError("There is a new remix this week. Open it again.")
+    result = result if isinstance(result, dict) else {}
+    check_goals(lv, result)
+    t = round(max(3.0, min(float(result.get("time") or 0), 24 * 3600.0)), 2)
+    d, week = p["remix"], rx["week"]
+    first = week not in d["weeks"]
+    coins = C.REMIX["coins"] if first else 0
+    if first:
+        d["weeks"] = sorted(set(d["weeks"] + [week]))[-60:]
+        p["coins"] += coins
+        p["stats"]["coins_earned"] += coins
+    old = d["best"] if d["best"] and d["best"]["day"] == week else None
+    new_best = old is None or t < old["time"]
+    if new_best:
+        d["best"] = {"day": week, "time": t, "hearts": _int(result.get("hearts"), 0, 9)}
+    return p, {"no": rx["no"], "week": week, "time": t, "first": first, "coins": coins, "new_best": new_best,
+               "best": d["best"]["time"], "new_badges": check_badges(p, jr, today)}
 
 
 # ---------------------------------------------------------------- the Daily Dish
@@ -636,6 +750,10 @@ def diff(base, cur):
     new_days = [x for x in c["dish"]["days"] if x not in b["dish"]["days"]]
     if new_days or c["dish"]["best"] != b["dish"]["best"]:
         d["dish"] = {"days": new_days, "best": c["dish"]["best"]}
+    d["costume"] = c["costume"] if c["costume"] != b["costume"] else None
+    d["skips"] = [k for k in c["skips"] if k not in b["skips"]]
+    weeks = [x for x in c["remix"]["weeks"] if x not in b["remix"]["weeks"]]
+    d["remix"] = {"weeks": weeks, "best": c["remix"]["best"]} if weeks or c["remix"]["best"] != b["remix"]["best"] else None
     for f in ("pantry", "seen", "cooked"):
         for k in _unique(list(b[f].keys()) + list(c[f].keys())):
             n = c[f].get(k, 0) - b[f].get(k, 0)
@@ -658,7 +776,7 @@ def diff(base, cur):
 def is_empty(d):
     return not (d.get("coins") or d.get("pantry") or d.get("seen") or d.get("cooked") or d.get("levels") or d.get("stats")
                 or d.get("hats") or d.get("hat") or d.get("badges") or d.get("postcards") or d.get("daily") or d.get("market")
-                or d.get("dish"))
+                or d.get("dish") or d.get("costume") or d.get("skips") or d.get("remix"))
 
 
 def clean_delta(d, known_levels=None):
@@ -670,7 +788,10 @@ def clean_delta(d, known_levels=None):
                  "hat": d.get("hat") if d.get("hat") in C.HAT_BY_KEY else None,
                  "badges": {k: str(v)[:10] for k, v in (d.get("badges") or {}).items() if k in C.BADGE_KEYS},
                  "postcards": [str(x)[:40] for x in (d.get("postcards") or [])][:50],
-                 "daily": None, "market": None, "dish": None}
+                 "daily": None, "market": None, "dish": None,
+                 "costume": d.get("costume") if d.get("costume") in C.COSTUME_BY_KEY or d.get("costume") == "none" else None,
+                 "skips": [k for k in _clean_skips(d.get("skips")) if known_levels is None or k in known_levels],
+                 "remix": _clean_remix(d["remix"]) if isinstance(d.get("remix"), dict) else None}
     for f, ok in (("pantry", C.ITEMS), ("seen", C.ITEMS), ("cooked", C.RECIPE_BY_KEY)):
         for k, v in (d.get(f) or {}).items():
             if k in ok and _int(v, -10 ** 5, 10 ** 5):
@@ -691,6 +812,8 @@ def clean_delta(d, known_levels=None):
     dd = d.get("daily")
     if isinstance(dd, dict) and day(dd.get("last")):
         out["daily"] = {"last": str(dd["last"])[:10], "streak": _int(dd.get("streak"), 0, 10 ** 4)}
+        if dd.get("savers") is not None:   # a page from before the streak saver doesn't send it
+            out["daily"]["savers"] = _int(dd.get("savers"), 0, 1)
     m = d.get("market")
     if isinstance(m, dict) and day(m.get("day")):
         out["market"] = {"day": str(m["day"])[:10], "bought": [str(x)[:30] for x in (m.get("bought") or [])][:20]}
@@ -738,7 +861,8 @@ def merge(p, d):
     dd = d.get("daily")
     if dd and dd.get("last"):
         if not p["daily"]["last"] or dd["last"] > p["daily"]["last"]:
-            p["daily"] = {"last": dd["last"], "streak": _int(dd.get("streak"), 0, 10 ** 4)}
+            p["daily"] = {"last": dd["last"], "streak": _int(dd.get("streak"), 0, 10 ** 4),
+                          "savers": _int(dd.get("savers", p["daily"]["savers"]), 0, 1)}
         elif dd["last"] == p["daily"]["last"]:
             p["daily"]["streak"] = max(p["daily"]["streak"], _int(dd.get("streak"), 0, 10 ** 4))
     m = d.get("market")
@@ -752,6 +876,13 @@ def merge(p, d):
         ds = _clean_dish(ds)
         p["dish"] = {"days": sorted(set(p["dish"]["days"] + ds["days"]))[-DISH_KEEP:],
                      "best": _better_best(p["dish"]["best"], ds["best"])}
+    if d.get("costume") == "none" or d.get("costume") in C.COSTUME_BY_KEY:
+        p["costume"] = d["costume"]
+    p["skips"] = _clean_skips(p["skips"] + _clean_skips(d.get("skips")))
+    if isinstance(d.get("remix"), dict):
+        rx = _clean_remix(d["remix"])
+        p["remix"] = {"weeks": sorted(set(p["remix"]["weeks"] + rx["weeks"]))[-60:],
+                      "best": _better_best(p["remix"]["best"], rx["best"])}
     return p
 
 

@@ -3,7 +3,8 @@
    title background, the journey road (nodes on a curvy SVG path) and the click sound for buttons.
 
    BB.mountStage(el, opts, onEvent) -> {start, pause, resume, isPaused, destroy, game}
-       opts: {level, theme, items, perks, hat, hearts, assist} (plain objects); onEvent(name, jsonText) gets pause /
+       opts: {level, theme, items, perks, hat, costume, hearts, assist, slow, rule, record, ghost, badge, hint}
+       (plain objects; badge = a chip such as the week's rule, hint = the short how-to-play line of a first level); onEvent(name, jsonText) gets pause /
        toast / win / lose (lose says what got the bun and how far the goals were).
    BB.titleBg(canvas) -> stop()      BB.layoutRoad(roadEl)  (nodes = .g-node inside, positioned like the old map) */
 (function () {
@@ -11,6 +12,57 @@
   var BB = window.BB;
   var esc = function (s) { return BB.esc(s); };
   function em(e) { return '<span class="bb-emoji">' + e + '</span>'; }
+
+  /* Game portals (CrazyGames, Poki): one small interface the game calls. Here, on busybun.com, every call does
+     nothing and no portal or ad script is ever loaded; the portal build (portal/, tools/portal.py) brings its own. */
+  BB.Portal = BB.Portal || {
+    name: '', canReward: false,
+    start: function () {}, stop: function () {}, happy: function () {},
+    'break': function () { return Promise.resolve(); }, reward: function () { return Promise.resolve(false); },
+    save: function () { return false; }, load: function () { return null; }
+  };
+
+  /* Touch controls: {mode: 'two' (stick + Dash button, as always) or 'thumb' (one thumb anywhere: drag to roll, flick or
+     tap to dash), hand: 'right' or 'left'}. Saved in this browser only. A Dash button moved by hand keeps its place. */
+  BB.controls = function () {
+    var c = BB.store.get('bb.controls', null) || {};
+    return { mode: c.mode === 'thumb' ? 'thumb' : 'two', hand: c.hand === 'left' ? 'left' : 'right' };
+  };
+  BB.setControls = function (mode, hand) { BB.store.set('bb.controls', { mode: mode === 'thumb' ? 'thumb' : 'two', hand: hand === 'left' ? 'left' : 'right' }); };
+
+  // One thumb: the ring appears where the thumb lands and follows it. dash() on a quick tap or a flick outwards.
+  function oneThumb(area, game) {
+    var base = area.querySelector('.base'), knob = area.querySelector('.knob'), hint = area.querySelector('.hint');
+    var id = null, ox = 0, oy = 0, t0 = 0, moved = 0, trail = [], armed = true, MAX = 46;
+    function put(x, y) { base.style.left = ox + 'px'; base.style.top = oy + 'px'; knob.style.left = x + 'px'; knob.style.top = y + 'px'; }
+    function find(list) { for (var i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i]; return null; }
+    function pos(tch) { var r = area.getBoundingClientRect(); return { x: tch.clientX - r.left, y: tch.clientY - r.top }; }
+    function dash() { game.dash(); area.classList.remove('dashed'); void area.offsetWidth; area.classList.add('dashed'); }
+    area.addEventListener('touchstart', function (e) {
+      e.preventDefault();
+      if (id !== null) { dash(); return; }          // a second finger anywhere dashes too
+      var tch = e.changedTouches[0], p = pos(tch); id = tch.identifier; ox = p.x; oy = p.y; t0 = e.timeStamp; moved = 0; armed = true; trail = [{ x: p.x, y: p.y, t: t0 }];
+      base.style.display = knob.style.display = 'block'; if (hint) hint.style.display = 'none'; put(p.x, p.y);
+    }, { passive: false });
+    area.addEventListener('touchmove', function (e) {
+      e.preventDefault();
+      var tch = find(e.changedTouches); if (!tch) return;
+      var p = pos(tch), dx = p.x - ox, dy = p.y - oy, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      moved = Math.max(moved, d);
+      trail.push({ x: p.x, y: p.y, t: e.timeStamp }); while (trail.length > 2 && e.timeStamp - trail[0].t > 90) trail.shift();
+      var a = trail[0], dt = Math.max(8, e.timeStamp - a.t), vx = (p.x - a.x) / dt, vy = (p.y - a.y) / dt, out = (vx * dx + vy * dy) / d;
+      if (d <= MAX * 0.8 || out < 0.12) armed = true;
+      if (armed && out > 0.62 && d > MAX * 0.75) { armed = false; game.setStick(dx / d, dy / d); dash(); }
+      if (d > MAX) { ox = p.x - dx / d * MAX; oy = p.y - dy / d * MAX; dx = dx / d * MAX; dy = dy / d * MAX; }   // the ring follows the thumb
+      put(p.x, p.y); game.setStick(dx / MAX, dy / MAX);
+    }, { passive: false });
+    function end(e) {
+      if (!find(e.changedTouches)) return;
+      if (e.type === 'touchend' && e.timeStamp - t0 < 220 && moved < 12) dash();
+      id = null; base.style.display = knob.style.display = 'none'; game.setStick(0, 0);
+    }
+    area.addEventListener('touchend', end); area.addEventListener('touchcancel', end);
+  }
 
   /* The phone Dash button can be moved: a tap dashes; holding it still for 2 seconds picks it up (buzz + wobble),
      then it follows the finger and stays where it's let go. The spot is saved in this browser only (localStorage,
@@ -67,13 +119,17 @@
   }
 
   BB.mountStage = function (el, opts, onEvent) {
+    var ctl = BB.controls(), thumb = BB.isTouch() && ctl.mode === 'thumb', playing = false;
     var Art = BB.Art, touch = BB.isTouch(), talkTimer = 0, alive = true, unDash = null;
     function send(name, d) { if (alive && onEvent) onEvent(name, JSON.stringify(d || {})); }
-    el.innerHTML = '<canvas class="g-cv" aria-label="The level"></canvas><div class="g-hud">' +
+    function live(on) { if (on !== playing) { playing = on; BB.Portal[on ? 'start' : 'stop'](); } }
+    el.innerHTML = '<canvas class="g-cv" aria-label="The level"></canvas><div class="g-hud' + (thumb ? ' nd-bb-thumb' : '') + (touch && ctl.hand === 'left' ? ' nd-bb-lefty' : '') + '">' +
+      (thumb ? '<div class="g-stick"><div class="base"></div><div class="knob"></div><div class="hint">Drag anywhere to roll. Tap or flick to dash.</div></div>' : '') +
       '<div class="tl"><div class="g-hearts"></div><div class="g-goalbar"></div><div class="g-buffs"></div></div>' +
       '<div class="g-timer"></div>' +
       '<div class="tr"><canvas class="g-mm" aria-hidden="true"></canvas><button type="button" class="g-iconbtn" data-a="pause" aria-label="Pause (Esc)" title="Pause (Esc)">⏸</button></div>' +
-      (touch ? '<div class="g-stick"><div class="base"></div><div class="knob"></div><div class="hint">◀ drag to move ▶</div></div>' : '') +
+      (touch && !thumb ? '<div class="g-stick"><div class="base"></div><div class="knob"></div><div class="hint">◀ drag to move ▶</div></div>' : '') +
+      (opts.badge ? '<div class="nd-bb-rule">' + em(opts.badge.emoji) + esc(opts.badge.text) + '</div>' : '') +
       '<div class="g-dash ' + (touch ? '' : 'kb') + '"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#3d8fd1" stroke-width="6" stroke-dasharray="295" stroke-dashoffset="0"/></svg>' + em('💨') + (touch ? 'DASH' : 'SPACE') + '</div>' +
       '</div>';
     var cv = el.querySelector('.g-cv'), hud = {
@@ -81,18 +137,20 @@
       dash: el.querySelector('.g-dash'), ring: el.querySelector('.g-dash circle')
     };
     var game = BB.Game(cv, {
-      level: opts.level, theme: opts.theme, items: opts.items, perks: opts.perks, hat: opts.hat, minimap: el.querySelector('.g-mm'),
-      hearts: opts.hearts || 0, assist: !!opts.assist,
+      level: opts.level, theme: opts.theme, items: opts.items, perks: opts.perks, hat: opts.hat, costume: opts.costume, minimap: el.querySelector('.g-mm'),
+      hearts: opts.hearts || 0, assist: !!opts.assist, slow: opts.slow || 0, rule: opts.rule || '', record: !!opts.record, ghost: opts.ghost || null,
       onHud: function (h) { drawHud(h); },
       onEvent: function (name, d) {
         if (name === 'heal') { hud.hearts.classList.remove('heal'); void hud.hearts.offsetWidth; hud.hearts.classList.add('heal'); }
         else if (name === 'talk') showTalk(d);
         else if (name === 'toast') BB.toast(esc(d.text));
-        else if (name === 'win') send('win', { result: d.result, found: d.found, totalItems: d.totalItems });
-        else if (name === 'pause' || name === 'lose') send(name, d);
+        else if (name === 'win') { live(false); send('win', { result: d.result, found: d.found, totalItems: d.totalItems }); }
+        else if (name === 'lose') { live(false); send(name, d); }
+        else if (name === 'pause') send(name, d);
       }
     });
-    if (touch) {
+    if (thumb) oneThumb(el.querySelector('.g-stick'), game);
+    else if (touch) {
       var area = el.querySelector('.g-stick'), base = area.querySelector('.base'), knob = area.querySelector('.knob'), hint = area.querySelector('.hint'), id = null, ox = 0, oy = 0;
       area.addEventListener('touchstart', function (e) {
         var tch = e.changedTouches[0]; id = tch.identifier; var r = area.getBoundingClientRect();
@@ -126,7 +184,7 @@
 
     function drawHud(h) {
       var hs = '';
-      for (var i = 0; i < h.maxHearts; i++) hs += '<span class="' + (i < h.hearts ? '' : 'off') + '">♥</span>';
+      for (var i = 0; i < h.maxHearts; i++) hs += '<span class="' + (i < h.hearts ? '">♥' : 'off">♡') + '</span>';
       if (h.shield) hs += '<span class="sh">◆</span>';
       hud.hearts.innerHTML = hs;
       var g = h.goals, chips = [];
@@ -136,7 +194,7 @@
       if (g.kingsTotal) chips.push([!g.kingsLeft, '👑', g.kingsLeft ? (g.kingsLeft > 1 ? g.kingsLeft + ' bosses' : 'Beat the boss!') : 'Done']);
       chips.push([h.found >= h.totalItems, '🧺', h.found + '/' + h.totalItems]);
       if (g.ok) chips.push([true, '♨️', 'Steamer open!']);
-      hud.goals.innerHTML = chips.map(function (c) { return '<span class="g-gchip ' + (c[0] ? 'ok' : '') + '">' + em(c[1]) + c[2] + '</span>'; }).join('') +
+      hud.goals.innerHTML = chips.map(function (c) { return '<span class="g-gchip ' + (c[0] ? 'ok' : '') + '">' + em(c[1]) + c[2] + (c[0] ? ' <b aria-hidden="true">✓</b>' : '') + '</span>'; }).join('') +
         (h.coins ? '<span class="g-gchip">' + em('🪙') + h.coins + '</span>' : '') + (h.chopsticks ? '<span class="g-gchip ok">' + em('🥢') + '</span>' : '') + (h.postcard ? '<span class="g-gchip ok">' + em('✉️') + '</span>' : '');
       var b = h.buffs || {}, bs = [];
       if (b.magnet) bs.push(['', '🧲', b.magnet + 's']);
@@ -148,9 +206,18 @@
       else if (b.stoves) bs.push(['cool', '⏲️', 'Stoves off ' + b.stoves + 's']);
       hud.buffs.innerHTML = bs.map(function (c) { return '<span class="g-gchip ' + c[0] + '">' + em(c[1]) + c[2] + '</span>'; }).join('');
       hud.timer.className = 'g-timer' + (h.time > h.par ? ' over' : '') + (b.clock ? ' frozen' : '');
-      hud.timer.innerHTML = '⏱ ' + BB.fmtTime(h.time) + ' <small>/ par ' + BB.fmtTime(h.par) + '</small>';
+      hud.timer.innerHTML = (h.time > h.par ? '⌛ ' : '⏱ ') + BB.fmtTime(h.time) + ' <small>/ par ' + BB.fmtTime(h.par) + '</small>';
       hud.ring.setAttribute('stroke-dashoffset', String(295 * (1 - h.dash)));
       hud.dash.classList.toggle('ready', h.dash >= 1);
+    }
+    // A first level: no card to read, one line that goes away once the bun has rolled a little.
+    function showHint(h) {
+      var b = document.createElement('div'); b.className = 'nd-bb-hint'; b.setAttribute('role', 'status'); b.innerHTML = h.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+      el.querySelector('.g-hud').appendChild(b);
+      var p0 = { x: game.debug().player.x, y: game.debug().player.y }, tm = setInterval(function () {
+        if (!alive || !b.isConnected) { clearInterval(tm); return; }
+        var p = game.debug().player; if (Math.abs(p.x - p0.x) + Math.abs(p.y - p0.y) > 3) { clearInterval(tm); b.classList.add('bye'); setTimeout(function () { b.remove(); }, 400); }
+      }, 300);
     }
     function showTalk(d) {
       var old = el.querySelector('.g-talk'); if (old) old.remove();
@@ -168,13 +235,13 @@
       talkTimer = setTimeout(function () { box.remove(); }, d.justDone ? 4200 : 3600);
     }
     return {
-      start: function () { game.start(); },
-      pause: function () { game.pause(); },
-      resume: function () { game.resume(); },
+      start: function () { game.start(); live(true); if (opts.hint) showHint(opts.hint); },
+      pause: function () { game.pause(); live(false); },
+      resume: function () { game.resume(); live(true); },
       isPaused: function () { return game.isPaused(); },
       game: function () { return game; },
       destroy: function () {
-        alive = false; clearTimeout(talkTimer);
+        alive = false; clearTimeout(talkTimer); live(false);
         document.removeEventListener('visibilitychange', onVis);
         if (unDash) unDash();
         game.destroy(); el.innerHTML = '';

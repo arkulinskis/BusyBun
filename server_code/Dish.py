@@ -3,8 +3,6 @@
 # the device by rules.apply_dish and reaches the account through Game.sync like every other action; this module only
 # keeps the public board honest: signed-in players only, today's dish only, the goals met (rules.check_goals) and a
 # time a bun could really manage with the twist's perks (Levels.min_time).
-import re
-
 import anvil.server
 import anvil.tables as tables
 import anvil.users
@@ -23,7 +21,7 @@ def _today(day):
 
 
 def _name(u):
-    return re.sub(r"\s+", " ", str((u["display_name"] if u is not None else None) or "Bun")).strip()[:24] or "Bun"
+    return G.public_name(u)
 
 
 @anvil.server.callable
@@ -87,7 +85,7 @@ def _board(iso, u=None, t=None):
     top, you = [], None
     for i, r in enumerate(rows):
         mine = u is not None and r["user"] == u
-        entry = {"rank": i + 1, "name": r["name"] or "Bun", "time": r["time"], "hearts": int(r["hearts"] or 0),
+        entry = {"rank": i + 1, "name": _name(r["user"]), "time": r["time"], "hearts": int(r["hearts"] or 0),
                  "you": mine}
         if i < BOARD_SIZE:
             top.append(entry)

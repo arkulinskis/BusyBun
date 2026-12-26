@@ -163,7 +163,7 @@ ok(n["levels"]["kitchen-1"]["stars"] == [True, False, False] and n["levels"]["ki
 ana = user("ana@example.com")
 anvil.users.CURRENT[0] = ana
 s = G.get_state(TODAY)
-ok(s["ok"] and s["me"]["name"] == "ana" and not s["me"]["is_admin"], "signed-in state")
+ok(s["ok"] and s["me"]["name"] == "A busy bun" and not s["me"]["is_admin"], "signed-in state")
 r = G.import_guest(p, TODAY)
 ok(r["progress"]["levels"].get("kitchen-1"), "guest progress imported into an empty account")
 ok(G.import_guest(G.new_progress(), TODAY)["progress"]["levels"].get("kitchen-1"), "import never overwrites real progress")
@@ -400,6 +400,143 @@ ok(bad["coins"] == 10 ** 6 and not bad["levels"] and not bad["pantry"], "deltas 
 ok(R.is_empty(R.diff(acc, acc)), "no change, no delta")
 w = G.get_world(TODAY)
 ok(w["ok"] and len(w["journey"]) == len(jr) and w["journey"][0]["_postcard"], "get_world gives the journey for offline play")
+
+# ---- New Dawn: names, streak saver, skips, costumes, remix, friend runs, the level maker, save codes
+import math  # noqa: E402
+from app import Lifetime, Maker, Runs  # noqa: E402
+anvil.users.CURRENT[0] = None
+ok(G.public_name(T.users.add_row(email="lea.martin@example.com", display_name="lea.martin")) == "A busy bun"
+   and G.public_name(user("x1@example.com", display_name="Kiki")) == "Kiki", "names never come from an email address")
+d0 = dt.date(2026, 12, 1)
+bx = R.new_progress()
+for i in range(3):
+    bx, rep = R.apply_daily(bx, jr, d0 + dt.timedelta(days=i))
+bx, rep = R.apply_daily(bx, jr, d0 + dt.timedelta(days=4))
+ok(rep["streak"] == 4 and rep["saved"] and bx["daily"]["savers"] == 0, "a streak saver covers one missed box")
+again, rep = R.apply_daily(R.normalize(bx), jr, d0 + dt.timedelta(days=6))
+ok(rep["streak"] == 1 and not rep["saved"], "without a saver a missed day starts again")
+for i in (5, 6, 7):
+    bx, rep = R.apply_daily(bx, jr, d0 + dt.timedelta(days=i))
+ok(rep["streak"] == 7 and bx["daily"]["savers"] == 1, "the 7th box in a row brings a new saver")
+old = R.normalize({"daily": {"last": "2026-12-03", "streak": 5}, "coins": 7})
+ok(old["daily"]["streak"] == 5 and old["coins"] == 7 and old["costume"] == "none" and old["skips"] == [] and old["remix"]["weeks"] == [],
+   "an old save keeps everything and gets the new fields")
+bare = R.clean_delta({"daily": {"last": "2026-12-04", "streak": 6}})
+ok("savers" not in bare["daily"] and R.merge(old, bare)["daily"] == {"last": "2026-12-04", "streak": 6, "savers": 1}, "a page from before the saver still syncs")
+
+w1 = [lv["key"] for lv in jr[0]["levels"]]
+w2 = jr[1]["levels"][0]["key"]
+sk = R.new_progress()
+before = R.status(sk, jr)["unlocked"]
+sk, _r = R.apply_skip(sk, w1[0], jr)
+ok(before == [w1[0]] and R.status(sk, jr)["unlocked"] == w1[:2] and not R.status(sk, jr)["clears"], "a skip opens the next level and clears nothing")
+raises(lambda: R.apply_skip(R.new_progress(), w1[2], jr), R.GameError, "only an open level can be skipped")
+sk, _r = R.apply_skip(sk, w1[1], jr)
+sk, _r = R.apply_skip(sk, w1[2], jr)
+ok(w2 in R.status(sk, jr)["unlocked"] and not R.status(sk, jr)["cleared"], "skipping a world's last level opens the next world, not cleared")
+sk, _r = play(sk, w1)
+ok(R.status(sk, jr)["cleared"] == [jr[0]["key"]], "skipped levels can be won later")
+dl = R.clean_delta(R.diff(R.new_progress(), sk), {k: 3.0 for k in order})
+ok(R.merge(R.new_progress(), dl)["skips"] == w1 and not R.is_empty({"skips": ["a"]}), "skips travel through diff, clean and merge")
+
+anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_abc123"
+cam = user("cam@example.com", display_name="Cam")
+anvil.users.CURRENT[0] = cam
+raises(lambda: R.apply_costume(R.new_progress(), "panda", False), R.GameError, "a costume needs the Play Pass on the device")
+cs, _r = R.apply_costume(R.new_progress(), "panda", True)
+dl = R.diff(R.new_progress(), cs)
+ok(R.merge(R.new_progress(), R.clean_delta(dl))["costume"] == "panda" and R.clean_delta({"costume": "hack"})["costume"] is None, "a costume travels through diff, clean and merge")
+r = G.sync(dl, "cos-1", [], TODAY)
+ok(r["progress"]["costume"] == "none", "the server takes an unpaid costume off")
+pay = T.lifetime_purchases.add_row(user=cam, email="cam@example.com", status="granted")
+r = G.sync(dl, "cos-2", [], TODAY)
+ok(r["progress"]["costume"] == "panda" and Runs.look_of(None, {"costume": "bee"})["costume"] == "bee", "with the Play Pass it stays")
+pay["status"] = "refunded"
+ok(G.get_state(TODAY)["progress"]["costume"] == "none" and Runs.look_of(None, {"costume": "bee"})["costume"] == "none", "after a refund it goes")
+del anvil.secrets.SECRETS["stripe_secret_key"]
+
+D1 = dt.date(2026, 12, 26)
+if C.REMIX_LEVELS:
+    rx = R.remix_of(D1, jr)
+    ok(rx["week"] == "2026-12-21" and rx["no"] == 1 and rx == R.remix_of(dt.date(2026, 12, 21), jr), "one remix from Monday to Sunday")
+    rules_seen = [R.remix_of(D1 + dt.timedelta(days=7 * i), jr)["rule"]["key"] for i in range(12)]
+    ok(all(a != b for a, b in zip(rules_seen, rules_seen[1:])) and len(set(rules_seen)) == len(C.REMIX_RULES), "the rules take turns")
+    proven = dict(C.REMIX_LEVELS)
+    ok(len(proven) >= 20 and all(R.data_hash(lv["data"]) == proven[lv["key"]] for lv in L.LEVELS if lv["key"] in proven), "the proven levels are the shipped ones")
+    ok(all(not L.check(R.remix_data(lv["data"], "mirror"))[0] for lv in L.LEVELS if lv["key"] in proven), "a mirrored level still passes the checks")
+    rl = R.level_of(rx["level"], jr)
+    rp, rep = R.apply_remix(R.new_progress(), rl, jr, dict(win(rx["level"]), time=60.0), D1)
+    rp, rep2 = R.apply_remix(rp, rl, jr, dict(win(rx["level"]), time=50.0), D1)
+    ok(rep["coins"] == 60 and rep2["coins"] == 0 and rp["remix"]["best"]["time"] == 50.0 and not R.status(rp, jr)["clears"], "a remix pays once a week and clears nothing")
+    dl = R.clean_delta(R.diff(R.new_progress(), rp))
+    ok(R.merge(R.new_progress(), dl)["remix"] == rp["remix"], "the remix travels through diff, clean and merge")
+    tw = R.week_of(dt.datetime.now(dt.timezone.utc).date())
+    rk = R.remix_of(tw, jr)["level"]
+    rr = Runs.remix_submit(tw.isoformat(), dict(win(rk), time=300.0, hearts=4))
+    ok(rr["ok"] and rr["you"]["name"] == "Cam" and rr["total"] == 1, "a remix time goes on the week's board %s" % rr)
+    ok(not Runs.remix_submit(tw.isoformat(), dict(win(rk), time=3.1))["ok"], "an impossible remix time doesn't")
+else:
+    ok(False, "REMIX_LEVELS is empty: run tools/live/remix_proof.mjs")
+
+
+def walk(points, speed=4.0):
+    """A recorded run along straight lines between points (what the engine's recorder writes)."""
+    pts, cur = [points[0]], points[0]
+    for q in points[1:]:
+        n = max(1, int(math.ceil(math.hypot(q[0] - cur[0], q[1] - cur[1]) / (speed / 10))))
+        pts += [(cur[0] + (q[0] - cur[0]) * i / n, cur[1] + (q[1] - cur[1]) * i / n) for i in range(1, n + 1)]
+        cur = q
+    ints = [(round(x * 16), round(y * 16)) for x, y in pts]
+    return "%d,%d;" % ints[0] + "".join(chr(79 + b[0] - a[0]) + chr(79 + b[1] - a[1]) for a, b in zip(ints, ints[1:])), (len(pts) - 1) / 10.0
+
+
+mk = {"w": 14, "h": 8, "tiles": ["#" * 14] + ["#" + "." * 12 + "#"] * 6 + ["#" * 14], "goals": {"meat": 1, "errands": False, "nests": False}, "par": 30,
+      "ents": [{"t": "start", "x": 1, "y": 1}, {"t": "exit", "x": 12, "y": 6}, {"t": "item", "k": sorted(C.MEATS)[0], "x": 6, "y": 1},
+               {"t": "npc", "style": "tofu", "name": "call 555", "wants": sorted(C.MEATS)[0], "count": 1, "say": "hello stranger", "x": 3, "y": 5}]}
+good, secs = walk([(1.5, 1.5), (6.5, 1.5), (12.3, 1.6), (12.4, 6.3)])
+res = {"time": secs, "picked": {sorted(C.MEATS)[0]: 1}, "run": good}
+ok(Runs.check_run(mk, good, secs) is None, "a real path passes (%s)" % Runs.check_run(mk, good, secs))
+ok(Runs.check_run(mk, good, secs - 2) and Runs.check_run(mk, walk([(1.5, 1.5), (12.4, 6.3)], 40)[0], 0.3)
+   and Runs.check_run(mk, walk([(1.5, 1.5), (1.5, -1.0), (12.4, 6.3)])[0], 5) and Runs.check_run(mk, "junk", 5), "a wrong time, a jump, a wall and junk don't")
+r = Maker.maker_share("Bao's first maze", mk, "garden", res)
+ok(r["ok"] and len(r["token"]) == 9, "a finished level can be shared (%s)" % r.get("error"))
+g1 = Maker.maker_get(r["token"])
+npc = [e for e in g1["data"]["ents"] if e["t"] == "npc"][0]
+ok(npc["name"] == "Tofu" and npc["say"] == "" and "cam" not in str(g1).lower(), "neighbours use set names, and nothing says who made it")
+ok(not Maker.maker_share("Bao's first maze", mk, "garden", dict(res, run=""))["ok"], "no proof, no link")
+ok(not Maker.maker_share("call 5551234567", mk, "garden", res)["ok"] and not Maker.maker_share("sh1t level", mk, "garden", res)["ok"]
+   and Runs.clean_name("a@b.com") is None and Runs.clean_name("www site com") is None and Runs.clean_name("Essex Bun") == "Essex Bun", "names are filtered")
+big = dict(mk, ents=mk["ents"] + [{"t": "pest", "k": "ant", "x": 2 + i % 9, "y": 3 + i // 9} for i in range(15)])
+ok("pests" in Maker.maker_share("Too many", big, "garden", res)["error"], "content limits")
+coins = G._load(cam)["coins"]
+Maker.maker_played(r["token"], True)
+ok(G._load(cam)["coins"] == coins and Maker.maker_get(r["token"])["wins"] == 1, "playing a shared level pays nothing")
+anvil.users.CURRENT[0] = None
+ok(not Maker.maker_delete(r["token"], "nope")["ok"] and Maker.maker_get(r["token"])["ok"], "a stranger can't delete it")
+Maker.maker_report(r["token"]); Maker.maker_report(r["token"])
+ok(Maker.maker_get(r["token"])["ok"], "one visitor counts as one report")
+anvil.server.session = type(anvil.server.session)()  # another visitor
+ok(Maker.maker_report(r["token"])["hidden"] and not Maker.maker_get(r["token"])["ok"], "a second visitor's report hides it")
+raises(Maker.admin_made_levels, Exception, "only admins see the reported levels")
+anvil.users.CURRENT[0] = user("boss2@example.com", is_admin=True)
+ok(Maker.admin_made_levels()[0]["status"] == "hidden" and Maker.admin_made_set(r["token"], "keep")[0]["status"] == "live", "an admin can put it back")
+anvil.users.CURRENT[0] = None
+ok(Maker.maker_delete(r["token"], r["key"])["ok"] and not Maker.maker_get(r["token"])["ok"], "the maker's key deletes it")
+
+lvrow = T.levels.add_row(key="t-run", territory=T.territories.search()[0], name="Run", data=mk, published=True, updated=now, builtin=False, clears=0, position=99.0)
+f = Runs.run_share("t-run", secs, good, "", {"hat": "party", "costume": "none"})
+got = Runs.run_get(f["token"])
+ok(f["ok"] and got["name"] == "A friend" and got["run"] == good and set(got) == {"ok", "level", "name", "time", "run", "look", "ends", "raced", "beaten"}, "a friend's run by link, no other data")
+ok(not Runs.run_share("t-run", secs, good, "me@x.com")["ok"] and not Runs.run_share("t-run", 3.2, good)["ok"], "no email as a name, no impossible time")
+ok(Runs.run_mine({f["token"]: f["key"]})["runs"][0]["token"] == f["token"] and not Runs.run_mine({f["token"]: "x"})["runs"], "only the key's holder sees it in the list")
+T.friend_runs.get(token=f["token"])["ends"] = now - dt.timedelta(days=1)
+ok(not Runs.run_get(f["token"])["ok"], "a run ends after its date")
+f = Runs.run_share("t-run", secs, good, "Bo")
+ok(len(T.friend_runs.rows) == 1 and Runs.run_delete(f["token"], f["key"])["ok"] and not T.friend_runs.rows, "old runs are tidied away, and a run can be deleted")
+code = Runs.save_code_make(acc)
+opened = Runs.save_code_open(code["code"].upper())
+ok(code["ok"] and opened["progress"]["levels"] == R.normalize(acc)["levels"] and not Runs.save_code_open("aaaaa-aaaaa")["ok"], "a save code brings a guest's game back")
+lvrow.delete()
 
 print("\nALL OK" if not FAILS else "\n%d FAILED" % len(FAILS))
 sys.exit(1 if FAILS else 0)
