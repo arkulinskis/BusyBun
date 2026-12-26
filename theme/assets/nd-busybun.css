@@ -117,3 +117,4 @@ html.nd-bb-launching body::before, html.nd-bb-launching body::after, html.nd-bb-
 .lifetime-offer .ui-row, .lifetime-sales .ui-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
 @media (max-width: 360px) { .g-goalbar { max-width: calc(100vw - 128px); } }
 .g-chip:has(> .g-new:not([hidden])) { padding-right: 34px; }  /* the NEW tag sat on the amount */
+@media (max-width: 620px) { .a-top .tabs { flex-wrap: wrap; } }

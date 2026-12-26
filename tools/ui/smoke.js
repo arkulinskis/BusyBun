@@ -77,11 +77,11 @@
   async function playLevel(key) {
     window.UI_READY = false;
     location.hash = '#play/' + key;
-    const dlg = await until(() => { const m = modal(); return m && /Let's roll/.test(m.innerText) && m; }, 'the start card', 40000);
+    // a new player's first level starts at once; later ones show their card
+    await until(() => { const m = modal(); return (m && /Let's roll/.test(m.innerText)) || (!m && /[1-9]/.test(($('.g-timer') || {}).textContent || '')); }, 'the start card or a running level', 40000);
     await sleep(400);
     const go = dbutton(/Let's roll/);
-    go.click();
-    await until(() => !modal(), 'start card closed');
+    if (go) { go.click(); await until(() => !modal(), 'start card closed'); }
     await sleep(1500);
     const cv = $('.g-stage canvas.g-cv');
     const problems = [];
@@ -97,7 +97,7 @@
   }
   async function signUp(name, email, password) {
     await open('#', /Busy Bun/);
-    button(/Sign in \/ Create account/).click();
+    button(/Sign in or create an account/).click();
     await until(modal, 'the sign-in dialog');
     await sleep(400);
     dbutton(/^Create an account$/).click();
@@ -119,7 +119,7 @@
   }
   async function signIn(email, password) {
     const m = modal();
-    if (!m) { await open('#', /Busy Bun/); button(/Sign in \/ Create account/).click(); }
+    if (!m) { await open('#', /Busy Bun/); button(/Sign in or create an account/).click(); }
     const d = await until(modal, 'the sign-in dialog');
     await sleep(300);
     const back = dbutton(/^Sign in$/, '.g-auth-links');
@@ -132,15 +132,17 @@
     await open('#', /Busy Bun/);
     const b = button(/^Sign out$/);
     if (b) b.click();
-    await until(() => button(/Sign in \/ Create account/) && window.UI_READY, 'signed out');
+    await until(() => button(/Sign in or create an account/) && window.UI_READY, 'signed out');
     await sleep(400);
   }
   try {
     // ---- signed out: the title, the guest's hub, a level, the builder's door
-    await open('#', /Play now|Continue as guest/);
+    await open('#', /Roll into the steamer/);
     await dialog('how to play', button(/^How to play$/), /Steam Dash/);
     await hubTabs('guest');
     await playLevel('kitchen-1');
+    for (const [h, re] of [['#daily', /Daily Dish/], ['#remix', /Weekly remix/], ['#race', /Race a friend/], ['#maker', /Make a level/], ['#stickers', /Bun stickers/],
+      ['#race/nothere', /This race|This link/], ['#made/nothere', /any more/]]) await open(h, re);
     await open('#admin', /Admins only/);
 
     // ---- a new player
@@ -157,7 +159,7 @@
     await open('#admin', /Level Builder/);
     await until(() => $('.a-tools') && $('.a-canvas canvas'), 'the level editor', 40000);
     check('#admin levels', /Playtest/);
-    for (const [tab, re] of [['territories', /Restore missing built-ins/], ['players', /Last played/], ['feedback', /Feedback & bug reports/], ['levels', /Playtest/]]) {
+    for (const [tab, re] of [['territories', /Restore missing built-ins/], ['players', /Last played/], ['made', /Levels players made/], ['feedback', /Feedback & bug reports/], ['levels', /Playtest/]]) {
       $('.a-top [data-tab="' + tab + '"]').click();
       await sleep(tab === 'levels' ? 2500 : 1800);
       await until(() => window.UI_READY, tab);

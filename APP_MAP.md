@@ -56,6 +56,9 @@ around them with an offset instead of whole files.
   `rules.dish_of`/`apply_dish`/`check_goals`, server `Dish.py` (table dish_runs), `Levels.min_time` (plausible-time floor
   for both boards, used in Game.sync/finish_level). Lose card names the pest + tip; help after 2 losses. Guide section
   "Daily Dish, Grandma's help, first play".
+- **New Dawn** (2026-12-26): 3D first screen (`bb-counter.js`) and journey table (`bb-world3d.js`), `#race`, `#remix`, `#maker`,
+  `#made`, `#stickers`, costumes ($5 Play Pass), save codes, one-thumb controls, `portal/` + `tools/portal.py`, journey over
+  `GET /_/api/world`. Client helpers in `client_code/extras.py`, server in `Runs.py` and `Maker.py`. Guide section "New Dawn".
 <!-- /NOTES -->
 
 ## Pages (`client_code/router.py`)

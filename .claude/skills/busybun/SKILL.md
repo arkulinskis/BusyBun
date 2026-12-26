@@ -188,6 +188,33 @@ tools/              check.py, assets.py, ui_test.py + ui/smoke.js, gen_levels.py
 - Feedback: Prepsto is the only channel ("Submit feedback", code xww6ue9). The old `feedback` table stays readable in
   Admin → Feedback.
 
+## New Dawn: races, remix, maker, costumes, portals (2026-12-26)
+
+- **Opening fast**: `theme/assets/bb-store.js` asks `GET /_/api/world` (Game.world_http) while Anvil is still loading;
+  `bun._load_world` uses that text and falls back to the `get_world` call. The server keeps the finished journey as one
+  text in `app_settings` ("world"); `Admin.admin_state()` drops it (every admin change ends there) and it is rebuilt at
+  least daily. Editing the tables by hand in Anvil: open #admin once afterwards.
+- **First screen**: `BB.launch()` (head_html) puts the 3D counter (`bb-counter.js`) up before Anvil has loaded; Landing
+  takes the same stage over (`BB.adoptLaunch`). Through the door or Play while loading = `#play/first` (startup.py).
+  `BB.launched` must always exist, startup reads it on every address. nd-stage.js must not be `defer`.
+- **Journey table**: `bb-world3d.js` (`BB.world3d`), 16 plates, a click picks the world.
+- **Races**: `Runs.py`, table friend_runs, `#race/<token>`; the engine option `record` writes positions as text, `ghost`
+  plays them. `Runs.check_run` + `Levels.min_time` check it. 30 days, key in the browser (`extras.keys`) or the account.
+- **Weekly remix**: `rules.remix_of(day, journey)`, `Catalog.REMIX_RULES`; a new rule or level must pass
+  `python tools/live/remix_proof.py` (autopilot in the real engine).
+- **Level maker**: `#maker` (`bb-maker.js`), `Maker.py`, table made_levels, `#made/<token>`. Limits in `Catalog.MAKER`. The
+  maker's own recording is the proof. Two reports hide a level. No coins, stars, badges or boards.
+- **Costumes / Play Pass**: `bb-costumes.js`, `Catalog.COSTUMES`, `lifetime_config.py` ($5 once). Looks only. No secret
+  `stripe_secret_key` = all free. The server checks the pass again (Game._check_costume).
+- **Help**: after 3 losses "Calmer pests" (engine option `slow`) and "Skip this level" (`rules` skips). Off the boards.
+- **Controls**: `BB.controls/setControls` (two / thumb, left / right); one thumb: drag to roll, tap or flick to dash.
+- **Marks without colour**: `Art.dangerRing` (toothed ring = hurts), `Art.mapMark` (minimap shapes). Always on.
+- **Save code**: `Runs.save_code_*`, table save_codes, 180 days, guests only (Settings).
+- **Stickers**: `python tools/stickers.py` draws theme/assets/sticker-*.png and sticker-pack.zip from the game's art.
+- **Portals**: `portal/` + `python tools/portal.py <local|crazygames|crazygames-full|poki>` packs `portal/build/` (no Anvil,
+  no sign-in, no outside links). One adapter: `portal/adapter.js`. Test: `python tools/live/portal_test.py`. Pack again
+  after changing the engine, art or levels. Ad code lives only there, never on busybun.com.
+
 ## Recipes
 
 - **New ingredient/recipe/hat/badge:** Catalog.py (badge logic in `Game.check_badges`, progress bars for count badges in
