@@ -36,7 +36,9 @@ def _level_out(l):
 
 @anvil.server.callable
 def admin_state():
+    """Everything the builder shows. Every admin change ends here too, so this is where players' copy of the journey is dropped."""
     _admin()
+    G.world_changed()
     G.ensure_seeded()
     jr = G.journey(include_unpublished=True)
     orphans = [l for l in app_tables.levels.search() if l["territory"] is None]

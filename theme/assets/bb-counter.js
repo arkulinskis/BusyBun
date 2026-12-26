@@ -132,7 +132,9 @@
         dispose: function () { off.forEach(function (f) { f(); }); }
       };
     } });
-    return { state: st, info: function () { return st.info ? st.info() : null; }, reset: function () { if (st.reset) st.reset(); }, options: o, el: el, dispose: function () { off.forEach(function (f) { f(); }); if (h) h.dispose(); } };
+    return { state: st, info: function () { return st.info ? st.info() : null; }, reset: function () { if (st.reset) st.reset(); }, options: o, el: el,
+      rest: function () { if (!st.ready && h) h.dispose(); },   // Play was pressed before the counter was drawn: don't spend time on it
+      dispose: function () { off.forEach(function (f) { f(); }); if (h) h.dispose(); } };
   };
 
   // ---------------------------------------------------------------- the launch screen
@@ -147,8 +149,8 @@
     document.body.appendChild(w);
     document.documentElement.classList.add('nd-bb-launching');
     var L = BB.launched = { el: w, go: false }, stage = w.firstChild, b = w.querySelector('button');
-    function go() { L.go = true; b.textContent = 'Opening the kitchen…'; b.disabled = true; if (L.onGo) L.onGo(); }
-    b.onclick = go; L.counter = BB.counter(stage, { onDoor: go });
+    function go() { if (L.go) return; L.go = true; L.counter.rest(); b.textContent = 'Opening the kitchen…'; b.disabled = true; if (L.onGo) L.onGo(); }
+    b.onclick = go; L.counter = BB.counter(stage, { onDoor: go });  // needs nd-stage.js: head_html waits for it
     setTimeout(function () { if (BB.launched === L && w.isConnected) BB.endLaunch(); }, 60000);
   };
   // The Landing page: move the running stage into its own place, or start one there.

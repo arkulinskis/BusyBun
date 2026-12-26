@@ -16,4 +16,5 @@ class Stickers(StickersTemplate):
         super().__init__(**properties)
         bun.ensure()
         bun.music("menu")
+        self.offline_note.visible = not bun.online()
         self.grid.items = [{"file": k, "name": n} for k, n in STICKERS]

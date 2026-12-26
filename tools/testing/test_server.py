@@ -400,6 +400,17 @@ ok(bad["coins"] == 10 ** 6 and not bad["levels"] and not bad["pantry"], "deltas 
 ok(R.is_empty(R.diff(acc, acc)), "no change, no delta")
 w = G.get_world(TODAY)
 ok(w["ok"] and len(w["journey"]) == len(jr) and w["journey"][0]["_postcard"], "get_world gives the journey for offline play")
+ok(__import__("json").loads(G._world_text()) == w["journey"], "the web address serves the same journey")
+real_journey = G.journey
+G.journey = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("the levels were read one by one again"))
+ok(G.get_world(TODAY)["journey"] == w["journey"], "the second player gets the ready-made journey")
+G.journey = real_journey
+G.app_tables.levels.get(key="kitchen-1")["name"] = "Changed"
+ok(G.get_world(TODAY)["journey"][0]["levels"][0]["name"] != "Changed", "(the copy really is what is served)")
+G.world_changed()
+ok(G.get_world(TODAY)["journey"][0]["levels"][0]["name"] == "Changed", "an admin's change drops the copy")
+G.app_tables.levels.get(key="kitchen-1")["name"] = w["journey"][0]["levels"][0]["name"]
+G.world_changed()
 
 # ---- New Dawn: names, streak saver, skips, costumes, remix, friend runs, the level maker, save codes
 import math  # noqa: E402

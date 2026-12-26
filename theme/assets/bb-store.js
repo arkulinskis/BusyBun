@@ -37,9 +37,18 @@
     });
   }
 
+  // The journey and catalog (server_code/Game.py world_http), asked for right away, while Anvil is still loading.
+  function askWorld() {
+    var stop = window.AbortController ? new AbortController() : null, late = setTimeout(function () { if (stop) stop.abort(); }, 9000);
+    return fetch('_/api/world', { credentials: 'omit', signal: stop ? stop.signal : undefined }).then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (t) { clearTimeout(late); return t.slice(0, 11) === '{"journey":' ? t : ''; }).catch(function () { return ''; });
+  }
+  var world = askWorld();
+
   function ls(fn) { try { return fn(window.localStorage); } catch (e) { return null; } }
 
   window.BBStore = {
+    world: function () { var w = world || askWorld(); world = null; return w; },   // the early answer once, then a fresh one
     get: function (key) {
       return run('readonly', function (s) { return s.get(key); })
         .catch(function () { return ls(function (l) { return l.getItem('bbs.' + key); }); });

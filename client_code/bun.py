@@ -292,7 +292,8 @@ def _set_world(journey, catalog):
 def _load_world():
     """From the server when online (and kept on the device), otherwise the copy on the device."""
     if st["online"]:
-        ok, r = _try("get_world", today())
+        text = window.BBStore.world()  # asked for while the app was loading; "" when it didn't come
+        ok, r = (True, dict(json.loads(text), ok=True)) if text else _try("get_world", today())
         if ok and r and r.get("ok"):
             _set_world(r["journey"], r["catalog"])
             _keep("world", {"journey": r["journey"], "catalog": r["catalog"]})

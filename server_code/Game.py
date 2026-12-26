@@ -5,6 +5,8 @@
 # browser's IndexedDB, and sync() adds what changed since the last sync on top of the account (additive merge).
 # The older per-action callables and guest_* twins stay for pages still open from before.
 import datetime as dt
+import hashlib
+import json
 import re
 
 import anvil.server
@@ -318,11 +320,57 @@ def import_guest(progress, today=None):
 
 @anvil.server.callable
 def get_world(today=None):
-    """The journey and catalog for anyone (signed in or not): the browser keeps a copy so the game plays offline."""
-    ensure_seeded()
-    t = _client_today(today)
-    jr = journey()
-    return {"ok": True, "journey": _public_journey(jr, new_progress()), "catalog": C.public(), "today": t.isoformat()}
+    """The journey and catalog for anyone (signed in or not): the browser keeps a copy so the game plays offline.
+    Pages ask GET /_/api/world first (below); this is for when that fails, and for pages open since before it existed."""
+    return {"ok": True, "journey": json.loads(_world_text()), "catalog": C.public(), "today": _client_today(today).isoformat()}
+
+
+@anvil.server.http_endpoint("/world", methods=["GET"])
+def world_http(**_params):
+    """The same as get_world over plain HTTP: bb-store.js asks for it while Anvil is still loading, and it arrives in a
+    fraction of the time (a call takes about 3 seconds for this much). Nothing personal in it."""
+    r = anvil.server.HttpResponse(200, '{"journey":%s,"catalog":%s}' % (_world_text(), json.dumps(C.public())))
+    r.headers["Content-Type"] = "application/json; charset=utf-8"
+    r.headers["Cache-Control"] = "no-store"
+    return r
+
+
+def _world_text():
+    now = _now()
+    tab = getattr(app_tables, "app_settings", None)  # missing until the owner accepts the new tables: then without a copy
+    row = tab.get(key=WORLD) if tab is not None else None
+    v = (row["value"] if row is not None else None) or {}
+    world = v.get("text") if v.get("code") == _code() and v.get("day") == now.date().isoformat() else None
+    if not world:
+        ensure_seeded()
+        world = json.dumps(_public_journey(journey(), new_progress()), separators=(",", ":"))
+        if tab is not None:
+            v = {"code": _code(), "day": now.date().isoformat(), "text": world}
+            if row is not None:
+                row["value"] = v
+            else:
+                tab.add_row(key=WORLD, value=v)
+    return world
+
+
+# The journey as one ready-made copy (app_settings, key "world"): reading 118 level rows one by one took 3 seconds before
+# a new player could start. Built again when the shipped levels change, when an admin opens or saves anything in the
+# builder (Admin.admin_state), and at least once a day.
+WORLD = "world"
+_CODE = [""]
+
+
+def _code():
+    if not _CODE[0]:
+        _CODE[0] = hashlib.md5(json.dumps([L.TERRITORIES, [[x["key"], x["name"], x["data"]] for x in L.LEVELS]], sort_keys=True).encode()).hexdigest()
+    return _CODE[0]
+
+
+def world_changed():
+    tab = getattr(app_tables, "app_settings", None)
+    row = tab.get(key=WORLD) if tab is not None else None
+    if row is not None:
+        row.delete()
 
 
 @anvil.server.callable
