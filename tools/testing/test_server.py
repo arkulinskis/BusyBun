@@ -440,7 +440,7 @@ dl = R.clean_delta(R.diff(R.new_progress(), sk), {k: 3.0 for k in order})
 ok(R.merge(R.new_progress(), dl)["skips"] == w1 and not R.is_empty({"skips": ["a"]}), "skips travel through diff, clean and merge")
 
 anvil.secrets.SECRETS["stripe_secret_key"] = "sk_test_abc123"
-cam = user("cam@example.com", display_name="Cam")
+cam = user("cam@example.com", display_name="Kiki")
 anvil.users.CURRENT[0] = cam
 raises(lambda: R.apply_costume(R.new_progress(), "panda", False), R.GameError, "a costume needs the Play Pass on the device")
 cs, _r = R.apply_costume(R.new_progress(), "panda", True)
@@ -473,7 +473,7 @@ if C.REMIX_LEVELS:
     tw = R.week_of(dt.datetime.now(dt.timezone.utc).date())
     rk = R.remix_of(tw, jr)["level"]
     rr = Runs.remix_submit(tw.isoformat(), dict(win(rk), time=300.0, hearts=4))
-    ok(rr["ok"] and rr["you"]["name"] == "Cam" and rr["total"] == 1, "a remix time goes on the week's board %s" % rr)
+    ok(rr["ok"] and rr["you"]["name"] == "Kiki" and rr["total"] == 1, "a remix time goes on the week's board %s" % rr)
     ok(not Runs.remix_submit(tw.isoformat(), dict(win(rk), time=3.1))["ok"], "an impossible remix time doesn't")
 else:
     ok(False, "REMIX_LEVELS is empty: run tools/live/remix_proof.mjs")

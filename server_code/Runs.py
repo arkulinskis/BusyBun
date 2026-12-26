@@ -264,7 +264,7 @@ def remix_submit(week, result):
     result = result if isinstance(result, dict) else {}
     try:
         R.check_goals({"data": data}, result)
-        t = float(result.get("time"))
+        t = float(result.get("time") or 0)
     except R.GameError as e:
         return {"ok": False, "error": str(e)}
     except Exception:

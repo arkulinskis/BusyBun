@@ -190,7 +190,7 @@ def public_name(u):
     address as a name: that one is never shown, only a name the player typed."""
     name = re.sub(r"\s+", " ", str((u["display_name"] if u is not None else None) or "")).strip()[:24]
     mail = str((u["email"] if u is not None else None) or "").split("@")[0][:24]
-    return "A busy bun" if not name or name == mail.strip() else name
+    return "A busy bun" if not name or name.lower() == mail.strip().lower() else name
 
 
 def _me(u):

@@ -42,7 +42,7 @@ def dish_submit(day, level_key, result):
     result = result if isinstance(result, dict) else {}
     try:
         R.check_goals(lv, result)
-        t = float(result.get("time"))
+        t = float(result.get("time") or 0)
     except R.GameError as e:
         return {"ok": False, "error": str(e)}
     except Exception:

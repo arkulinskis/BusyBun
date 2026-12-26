@@ -872,7 +872,7 @@ def _min_time(data, perks):
         path = min([path] + [max(0.0, min(dists[0][i] for i in z) / OCTILE - EDGE_SLACK) for z in clocks if z])
     else:
         cool = 0.35 if "anise" in pickups else 0.9 * (0.7 if (perks is None or "quickdash" in perks) else 1)
-        hp = {p["key"]: p["hp"] for p in C.PESTS}
+        hp = {str(p["key"]): int(p["hp"]) for p in C.PESTS}
         bosses = [hp.get(e.get("k"), 1) for e in ents if e.get("t") == "pest" and e.get("k") in C.BOSSES]
         fights = len(nests) * (NEST_HITS - 1) * cool + max([(b - 1) * BOSS_GAP for b in bosses] or [0.0])
     conveyor = any(ch in "RLUD" for row in tiles for ch in row)
