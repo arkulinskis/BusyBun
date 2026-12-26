@@ -23,7 +23,7 @@ class RunEnd(RunEndTemplate):
             gap = abs(other - t)
             won = t < other
             dn["title"].textContent = ("You beat %s!" % who) if won else "%s was faster" % who if gap > 0.05 else "A dead heat!"
-            dn["text"].textContent = "%.1f seconds %s." % (gap, "in front" if won else "behind. Once more?")
+            dn["text"].textContent = "%.1f seconds %s" % (gap, "in front." if won else "behind. Once more?")
             self.share_button.text = "🏁 Send your run back"
             self.share_button.visible = bool(self.result.get("run"))
         elif kind == "remix":

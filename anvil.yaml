@@ -480,7 +480,7 @@ native_deps:
     </script>
     <!-- app-mode:end -->
     <link rel="stylesheet" href="_/theme/app.css?v=25a75d1a79">
-    <link rel="stylesheet" href="_/theme/nd-busybun.css?v=fc49267bea">
+    <link rel="stylesheet" href="_/theme/nd-busybun.css?v=9d0c50059e">
     <!-- Busy Bun's engines (JavaScript): helpers + sound, music player, drawing, the game, the play stage, the level builder.
          The pages, menus, dialogs and lists are Python Forms in client_code. -->
     <script src="_/theme/app-kit.js?v=35f0886882"></script>
@@ -492,8 +492,8 @@ native_deps:
     <script src="_/theme/bb-engine.js?v=d06810c915"></script>
     <script src="_/theme/bb-stage.js?v=94c4e96289"></script>
     <script src="_/theme/bb-builder.js?v=542b089d22"></script>
-    <script src="_/theme/bb-maker.js?v=3dc7b9bb81"></script>
-    <script src="_/theme/bb-counter.js?v=6e32016975"></script>
+    <script src="_/theme/bb-maker.js?v=25791b53fb"></script>
+    <script src="_/theme/bb-counter.js?v=f5f5be4b6b"></script>
     <script src="_/theme/bb-world3d.js?v=dca79c693c"></script>
     <script>document.addEventListener('DOMContentLoaded', function () { if (window.BB && BB.launch) BB.launch(); });</script>
 

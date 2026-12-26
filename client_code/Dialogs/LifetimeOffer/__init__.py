@@ -3,7 +3,8 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import LifetimeOfferTemplate
-from ... import lifetime
+from ... import Catalog as C
+from ... import bun, lifetime
 
 
 class LifetimeOffer(LifetimeOfferTemplate):
@@ -17,19 +18,21 @@ class LifetimeOffer(LifetimeOfferTemplate):
         cur = "$" if s.get("currency", "USD") == "USD" else str(s.get("currency", "")) + " "
         price = float(s.get("price", 34))
         self.price_label.text = "%s%s once" % (cur, int(price) if price.is_integer() else "%.2f" % price)
-        self.title_label.text = "%s: lifetime access" % s.get("name", "")
+        self.title_label.text = s.get("name", "")
         if feature:
-            self.feature_label.text, self.feature_label.visible = "%s is part of lifetime access." % feature, True
+            self.feature_label.text, self.feature_label.visible = "%s is part of the Play Pass." % feature, True
         self.paid_list.text = "\n".join("+ " + p for p in s.get("paid") or [])
         self.free_list.text = "\n".join("- " + p for p in s.get("free") or [])
         self.free_head.visible = self.free_list.visible = bool(s.get("free"))
         self.test_note.visible = bool(s.get("test_mode"))
+        for pv, c in zip((self.pv0, self.pv1, self.pv2, self.pv3), C.COSTUMES):
+            pv.show("none", 96, {"costume": c["key"]})
         st = s.get("state")
         if st == "signed_out":
             self.buy_button.text = "Sign in to buy"
         elif st == "owned":
             self.buy_button.visible = False
-            self.price_note.text = "You have lifetime access. Thank you!"
+            self.price_note.text = "You have the Play Pass. Thank you!"
         elif st == "free":
             self.buy_button.visible = False
             self.price_note.text = "Everything is free right now."
@@ -51,7 +54,7 @@ class LifetimeOffer(LifetimeOfferTemplate):
         self.buy_button.text = "Opening Stripe..."
         r = anvil.server.call("lifetime_checkout")
         if not r.get("ok"):
-            self.buy_button.enabled, self.buy_button.text = True, "Get lifetime access"
+            self.buy_button.enabled, self.buy_button.text = True, "Get the Play Pass"
             self.message.text, self.message.visible = r.get("error") or "That didn't work.", True
             return
         window.location.href = r["url"]

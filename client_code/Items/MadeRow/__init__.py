@@ -14,7 +14,6 @@ class MadeRow(MadeRowTemplate):
         dn["facts"].textContent = "%s, %d report%s, played %d, %s" % (
             "hidden" if i["status"] != "live" else "live", i["reports"], "" if i["reports"] == 1 else "s", i["plays"], (i["created"] or "")[:10])
         state.set_attr(self.open_link, "href", "#made/" + i["token"])
-        self.open_link.visible = i["status"] == "live"
         self.keep_button.visible = i["status"] != "live" or i["reports"] > 0
         self.hide_button.visible = i["status"] == "live"
 

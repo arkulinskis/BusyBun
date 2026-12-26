@@ -39,6 +39,8 @@ class Start(StartTemplate):
         dn["intro"].hidden = not data.get("intro")
         self.goals_panel.items = [{"e": e, "t": txt} for e, txt in bun.goals(data, info)]
         touch = bool(window.BB.isTouch())
+        if touch:  # level 1 explains the keys; the line below explains the finger
+            dn["intro"].textContent = str(dn["intro"].textContent).replace("Use the arrow keys or WASD to roll around. ", "")
         self.keys_help.visible, self.touch_help.visible = not touch, touch
         self._controls()
         chips = []

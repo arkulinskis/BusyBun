@@ -91,6 +91,8 @@ def maker_share(name, data, theme, result, look=None):
 @anvil.server.callable
 def maker_get(tok):
     row = _open(tok)
+    if row is None and G.is_admin(anvil.users.get_user()):  # an admin can look at a hidden level before deciding
+        row = app_tables.made_levels.get(token=str(tok or "")[:20])
     if row is None:
         return {"ok": False, "error": "This level isn't there any more. Its maker may have taken it down."}
     out = _out(row)

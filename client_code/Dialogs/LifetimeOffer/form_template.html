@@ -1,8 +1,9 @@
-<div class="ui lifetime-offer">
+<div class="ui bb bb-dlg lifetime-offer">
   <h2 class="dlg-h"><anvil-component type="Label" name="title_label" prop:text="Lifetime access"></anvil-component></h2>
+  <div class="nd-bb-cosrow" aria-hidden="true"><anvil-component type="BusyBun.Components.Portrait" name="pv0" prop:size="96"></anvil-component><anvil-component type="BusyBun.Components.Portrait" name="pv1" prop:size="96"></anvil-component><anvil-component type="BusyBun.Components.Portrait" name="pv2" prop:size="96"></anvil-component><anvil-component type="BusyBun.Components.Portrait" name="pv3" prop:size="96"></anvil-component></div>
   <div class="ui-stack">
     <anvil-component type="Label" name="feature_label" prop:role='["fine-print"]' prop:visible="false"></anvil-component>
-    <anvil-component type="Label" name="price_label" prop:role='["stat-num"]'></anvil-component>
+    <anvil-component type="Label" name="price_label" prop:role='["nd-bb-price"]'></anvil-component>
     <anvil-component type="Label" name="price_note" prop:text="One payment. No subscription. Yours for the life of the product." prop:role='["fine-print"]'></anvil-component>
     <anvil-component type="Label" name="paid_head" prop:text="What you unlock" prop:bold="true"></anvil-component>
     <anvil-component type="Label" name="paid_list"></anvil-component>
@@ -11,8 +12,8 @@
     <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
     <anvil-component type="Label" name="test_note" prop:text="Test mode: pay with card 4242 4242 4242 4242, any future date, any CVC." prop:role='["fine-print"]' prop:visible="false"></anvil-component>
     <div class="ui-row end">
-      <anvil-component type="Button" name="close_button" prop:text="Not now" prop:role='["btn", "btn-ghost"]'></anvil-component>
-      <anvil-component type="Button" name="buy_button" prop:text="Get lifetime access" prop:role='["btn", "btn-primary"]'></anvil-component>
+      <anvil-component type="Button" name="close_button" prop:text="Not now" prop:role='["bb-btn", "cream"]'></anvil-component>
+      <anvil-component type="Button" name="buy_button" prop:text="Get the Play Pass" prop:role='["bb-btn", "red"]'></anvil-component>
     </div>
     <anvil-component type="Label" name="secure_note" prop:text="Secure checkout by Stripe. Your card is checked first and charged within a few days." prop:role='["fine-print"]'></anvil-component>
   </div>

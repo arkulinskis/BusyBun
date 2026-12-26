@@ -58,7 +58,7 @@ class LifetimeSales(LifetimeSalesTemplate):
             bits.append(r["note"])
         line.add_component(Label(text="  ·  ".join(bits), bold=r["status"] in ("held", "disputed")))
         for text, action, role in ACTIONS.get(r["status"], []) + [("Check Stripe", "sync", "btn-ghost")] * bool(r["payment_intent"]):
-            b = Button(text=text, role=["btn", role])
+            b = Button(text=text, role=["bb-btn", "small"] + ([] if role == "btn-primary" else ["cream"]))
             b.add_event_handler("click", lambda a=action, rid=r["id"], btn=b, **e: self.act(rid, a, btn))
             line.add_component(b)
         return line
@@ -96,7 +96,7 @@ class LifetimeSales(LifetimeSalesTemplate):
             return
         self.message.visible = False
         self.grant_box.text = ""
-        state.toast("Lifetime access given.", "ok")
+        state.toast("Play Pass given.", "ok")
         self.load()
 
     @handle("close_button", "click")

@@ -92,7 +92,7 @@
       else if (a === 'undo') { if (undo.length) { d = JSON.parse(undo.pop()); sel = -1; done(); } }
       else if (a === 'bigger' || a === 'smaller') { snap(); var g = a === 'bigger' ? 1 : -1; resize(Math.max(L.w[0], Math.min(L.w[1], d.w + 2 * g)), Math.max(L.h[0], Math.min(L.h[1], d.h + g))); done(); }
       else if (a === 'clear') { snap(); d = blank(START.w, START.h); sel = -1; done(); BB.toast('A clean kitchen. Undo brings the old one back.'); }
-      else if (a.slice(0, 2) === 'g:') group = a.slice(2);
+      else if (a.slice(0, 2) === 'g:') { group = a.slice(2); var th = things(), had = th.some(function (q) { return q.b === brush.b && q.v === brush.v; }); if (!had) { var f = th[group === 'more' ? 2 : 0]; brush = { b: f.b, v: f.v }; } tool = 'draw'; }  // a group opens with its first thing in the hand
       panels(); render();
     };
     insp.onchange = function (ev) {

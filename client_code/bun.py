@@ -1038,7 +1038,7 @@ def loss_info(info):
     else:
         pest = next((x for x in (st["catalog"] or {}).get("pests", []) if x["key"] == by), None)
         name = pest["name"] if pest else "pest"
-        who = "%s %s %s got you" % ("The" if by in BOSS_NAMES else "A", PEST_EMOJI.get(by, "🐜"), name)
+        who = "%s %s %s got you" % ("The" if by in BOSS_NAMES else "An" if name[:1] in "AEIOUaeiou" else "A", PEST_EMOJI.get(by, "🐜"), name)
     g = info.get("goals") or {}
     bits = []
     if g.get("meatGoal"):

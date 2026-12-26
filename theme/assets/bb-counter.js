@@ -138,6 +138,7 @@
   // ---------------------------------------------------------------- the launch screen
   /* While Anvil loads: the title and the counter, straight from the page's head. The door (or the Play button) remembers the
      wish; the Landing page reads it (BB.launched.go) and opens level 1 the moment the app is there. */
+  BB.launched = null;  // always there: startup.py reads it on every address
   BB.launch = function () {
     var h = location.hash.replace(/^#!?\/?/, '').split('/')[0].split('?')[0];
     if (BB.launched || (h && h !== 'landing') || !document.body || document.documentElement.classList.contains('bb-ready')) return;

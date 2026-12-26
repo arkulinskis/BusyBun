@@ -129,7 +129,7 @@ class Journey(JourneyTemplate):
         opened = bun.st.get("open")
         bun.st["open"] = None
         if opened:  # "Next level" on the results card: its intro card opens on the map
-            flows.level_intro(opened)
+            window.setTimeout(lambda: flows.level_intro(opened), 0)  # after the page is there: a card inside "show" would hold it up
 
     @handle("", "hide")
     def form_hide(self, **event_args):
