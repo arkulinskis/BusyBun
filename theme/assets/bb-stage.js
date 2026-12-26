@@ -313,6 +313,29 @@
     return Math.round((mid - now) / 60000);
   };
 
+  // The drawings beside the title screen's texts: the game's own art, still.
+  BB.landArt = function (cv, kind) {
+    var Art = BB.Art, c = cv.getContext('2d'), W = cv.width, H = cv.height;
+    function room(theme, rows, S, ox, oy) { var th = Art.theme(theme); rows.forEach(function (r, y) { for (var x = 0; x < r.length; x++) if (r[x] !== ' ') Art.drawTile(c, th, rows, x, y, x * S + (ox || 0), y * S + (oy || 0), S + 1, 0.3); }); }
+    if (kind === 'world') {
+      ['kitchen', 'market', 'spice', 'harbour', 'lake', 'frost'].forEach(function (t, i) { c.save(); c.beginPath(); c.moveTo(i * W / 6 + (i ? 26 : 0), 0); c.lineTo((i + 1) * W / 6 + 26, 0); c.lineTo((i + 1) * W / 6 - 26, H); c.lineTo(i * W / 6 - 26, H); c.clip(); room(t, ['####', '....', '..,,', '..,,', '....', '....', '....'], 62, i * W / 6 - 26); c.restore(); });
+      [['ant', 0.05, 0.75], ['rat', 0.24, 0.3], ['spider', 0.42, 0.75], ['gull', 0.6, 0.32], ['frog', 0.77, 0.72], ['snail', 0.94, 0.35]].forEach(function (p) { Art.drawPest(c, p[0], W * p[1], H * p[2], 26, { t: 0.4, ang: 0, hp: 1, maxHp: 1, plain: true }); });
+      for (var i = 0; i < 6; i++) Art.drawBun(c, (i + 0.5) * W / 6, H * 0.56, 46, { t: i, hat: ['none', 'headphones', 'bandana', 'bamboo', 'flowers', 'beanie'][i], face: i % 2 ? 'joy' : 'happy', lookX: 0.6 });
+    } else if (kind === 'race') {
+      room('dimsum', ['##############', '..............', '...,,,........', '...,,,...XX...', '..............', '..............', '..............', '..............'], 66);
+      c.save(); c.globalAlpha = 0.5; Art.drawBun(c, 600, 190, 58, { t: 0, hat: 'party', face: 'joy', tint: '#dff1ff', lookX: 1 }); c.restore();
+      Art.drawBun(c, 380, 300, 62, { t: 0, hat: 'bandana', face: 'happy', lookX: 1, sx: 1.08, sy: 0.94 }); Art.drawEmoji(c, '💨', 270, 320, 54); Art.drawSteamer(c, 800, 270, 66, { open: true, t: 0.3 });
+    } else if (kind === 'maker') {
+      var rows = ['##############', '#....T.......#', '#....T..,,,..#', '#.......,,,..#', '#..PP........#', '#......~~....#', '##############'];
+      room('garden', rows, 66); c.strokeStyle = 'rgba(61,36,22,.22)'; c.lineWidth = 1.5; c.beginPath(); for (i = 1; i < 14; i++) { c.moveTo(i * 66, 0); c.lineTo(i * 66, H); } for (i = 1; i < 7; i++) { c.moveTo(0, i * 66); c.lineTo(W, i * 66); } c.stroke();
+      Art.drawBun(c, 99, 99, 24, { t: 0, hat: 'none' }); Art.drawPest(c, 'ant', 297, 232, 20, { t: 0, ang: 0, hp: 1, maxHp: 1 }); Art.drawNPC(c, 'tofu', 627, 99, 24, { t: 0 }); Art.drawEmoji(c, '🥚', 231, 99, 40); Art.drawEmoji(c, '🥬', 760, 365, 40); Art.drawSteamer(c, 760, 231, 27, { open: false, t: 0, noLock: true }); Art.drawEmoji(c, '✏️', 575, 300, 92);
+    } else {
+      room('frost', ['##############', '==============', '==============', '==============', '==============', '==============', '=============='], 66);
+      [['ant', 170, 330], ['rat', 730, 170], ['roach', 640, 370]].forEach(function (p) { Art.drawPest(c, p[0], p[1], p[2], 44, { t: 0.4, ang: 0, hp: 1, maxHp: 1, plain: true }); });
+      Art.drawBun(c, 430, 260, 70, { t: 0, hat: 'wizard', face: 'joy', sx: 1.1, sy: 0.9 }); Art.drawEmoji(c, '🧈', 560, 170, 60);
+    }
+  };
+
   // Stickers: hand the picture itself to the phone's share sheet.
   BB.canSharePicture = function () { try { return !!(navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.png', { type: 'image/png' })] })); } catch (e) { return false; } };
   BB.sharePicture = function (src, name) {

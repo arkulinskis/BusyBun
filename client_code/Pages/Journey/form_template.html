@@ -2,21 +2,13 @@
   <anvil-block slot="content">
     <div class="g-page">
       <div class="g-h"><div><h1 class="g-h1">The Journey</h1><p anvil:dom-node="lead"></p></div></div>
-      <div class="g-guestbar" anvil:name="guestbar">
-        <span class="bb-emoji" aria-hidden="true">💾</span><span class="grow">You're playing as a guest. Progress is kept in this browser only.</span>
-        <anvil-component type="Button" name="save_button" prop:text="Create free account" prop:role='["bb-btn", "small", "green"]'></anvil-component>
-      </div>
-      <div class="g-dishbar" anvil:name="dish_card">
-        <span class="em bb-emoji" aria-hidden="true">🍽️</span>
-        <div class="tx"><b anvil:dom-node="dish_title">Daily Dish</b><span class="w" anvil:dom-node="dish_sub"></span></div>
-        <anvil-component type="Button" name="dish_button" prop:text="Today's dish ▶" prop:role='["bb-btn", "jade"]'></anvil-component>
-      </div>
       <div class="g-continue" anvil:name="continue_card">
         <div class="pv"><anvil-component type="BusyBun.Components.Portrait" name="next_pv" prop:size="68"></anvil-component></div>
         <div class="tx"><small anvil:dom-node="next_where"></small><b anvil:dom-node="next_name"></b><span class="w" anvil:dom-node="next_world"></span></div>
         <anvil-component type="Button" name="continue_button" prop:text="▶ Play" prop:role='["bb-btn", "red"]'></anvil-component>
       </div>
       <div class="g-banner free g-allfree" anvil:name="all_free">🎉 Every world is free! Hunt for 3 stars, golden chopsticks and the rarest ingredients.</div>
+      <div class="nd-bb-table" anvil:dom-node="table" role="img" aria-label="A table with a plate for every world. The buttons below do the same."></div>
       <div class="g-progress">
         <span anvil:dom-node="prog_levels"></span>
         <div class="g-bar" role="progressbar" aria-label="Levels finished" anvil:dom-node="prog_bar"><i anvil:dom-node="prog_fill"></i></div>
@@ -45,6 +37,17 @@
         </div>
         <div class="fog" anvil:dom-node="fog"><span class="bb-emoji" aria-hidden="true">🐀</span><div anvil:dom-node="fog_text"></div></div>
       </section>
+      <div class="g-guestbar" anvil:name="guestbar">
+        <span class="bb-emoji" aria-hidden="true">💾</span><span class="grow">You're playing as a guest. Progress is kept in this browser only.</span>
+        <anvil-component type="Button" name="save_button" prop:text="Create free account" prop:role='["bb-btn", "small", "green"]'></anvil-component>
+      </div>
+      <nav class="nd-bb-more" aria-label="More to play">
+        <a href="#daily" anvil:name="dish_card"><b anvil:dom-node="dish_title">Daily Dish</b><span anvil:dom-node="dish_sub"></span></a>
+        <a href="#remix"><b>Weekly remix</b><span anvil:dom-node="remix_sub"></span></a>
+        <a href="#race"><b>Race a friend</b><span>Send your best run as a link</span></a>
+        <a href="#maker"><b>Make a level</b><span>Paint a kitchen, share it</span></a>
+        <a href="#stickers"><b>Bun stickers</b><span>Free, for your chats</span></a>
+      </nav>
     </div>
   </anvil-block>
 </anvil-form>

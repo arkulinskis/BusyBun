@@ -3,7 +3,7 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import JourneyTemplate
-from ... import bun, flows, router
+from ... import bun, flows
 
 
 class Journey(JourneyTemplate):
@@ -13,6 +13,8 @@ class Journey(JourneyTemplate):
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self._shown = False
+        self._table = None
+        self._ws = []
         self._on_resize = anvil.js.report_exceptions(self._resize)
         self._ok = bun.ensure()
         bun.music("menu")
@@ -45,12 +47,16 @@ class Journey(JourneyTemplate):
         dn["prog_fill"].style.width = "%d%%" % pct
         dn["prog_bar"].setAttribute("aria-valuenow", str(pct))
         dn["prog_worlds"].textContent = "🏮 %d / %d worlds free" % (len(s["cleared"]), len(ws))
+        self._ws = [{"key": t["key"], "theme": t["theme"], "free": t["key"] in s["cleared"], "cur": t["key"] == nxt_world,
+                     "locked": not any(bun.is_unlocked(l["key"]) for l in t["levels"])} for t in ws]
         self.worlds_panel.items = [{"t": t, "i": i, "host": self, "next_world": nxt_world} for i, t in enumerate(ws)]
         self._draw_world(ws, nxt)
 
     def _draw_dish(self):
         """The Daily Dish card on top: today's number and twist, and whether today's stamp is in."""
         d, dn = bun.dish(), self.dom_nodes
+        rule = bun.remix_rule()
+        dn["remix_sub"].textContent = "%s %s" % (rule["emoji"], rule["name"])
         self.dish_card.visible = d is not None
         if d is None:
             return
@@ -107,6 +113,9 @@ class Journey(JourneyTemplate):
         if not self._ok:
             return
         self._layout()
+        if self._table is None and self._ws:
+            self._table = window.BB.world3d(self.dom_nodes["table"], bun.js({"worlds": self._ws, "sel": bun.st["world"],
+                                                                         "hat": bun.st["progress"].get("hat") or "none"}), self._pick3d)
         key = bun.st["focus"]
         bun.st["focus"] = None
         if key:  # back from a level: show the road around it
@@ -127,11 +136,21 @@ class Journey(JourneyTemplate):
         self._shown = False
         window.removeEventListener("resize", self._on_resize)
 
+    def leave(self):
+        if self._table is not None:
+            self._table.dispose()
+            self._table = None
+
+    def _pick3d(self, key):
+        self.pick_world(str(key))
+
     # ---- called by the items
     def pick_world(self, key):
         bun.st["world"] = key
         self.draw()
         self._layout()
+        if self._table is not None:
+            self._table.select(key)
         self.dom_nodes["wnav"].scrollIntoView({"block": "start", "behavior": "smooth"})
 
     def open_level(self, key, locked=False):
@@ -161,10 +180,6 @@ class Journey(JourneyTemplate):
     @handle("postcard_button", "click")
     def postcard_button_click(self, **event_args):
         flows.postcard(bun.st["world"])
-
-    @handle("dish_button", "click")
-    def dish_button_click(self, **event_args):
-        router.go("daily")
 
     @handle("save_button", "click")
     def save_button_click(self, **event_args):

@@ -1,25 +1,36 @@
-<div class="bb g-landing">
-  <section class="g-title">
-    <anvil-component type="BusyBun.Components.TitleBg" name="bg"></anvil-component>
-    <div class="g-hero"><anvil-component type="BusyBun.Components.Portrait" name="hero" prop:size="190"></anvil-component></div>
-    <h1 class="g-logo">Busy <span>Bun</span></h1>
-    <p class="g-tag">A little bao on a big culinary journey</p>
-    <div class="g-actions">
-      <anvil-component type="Button" name="play_button" prop:text="▶ Play" prop:role='["bb-btn", "big", "red", "block"]'></anvil-component>
-      <anvil-component type="Button" name="guest_button" prop:text="▶ Play now" prop:role='["bb-btn", "big", "red", "block"]'></anvil-component>
-      <anvil-component type="Button" name="auth_button" prop:text="Sign in / Create account" prop:role='["bb-btn", "green", "block"]'></anvil-component>
-      <anvil-component type="Button" name="signout_button" prop:text="Sign out" prop:role='["bb-btn", "small", "cream"]'></anvil-component>
-      <p class="g-free">Free · no ads · no timers · plays offline</p>
-      <button type="button" class="g-dishlink" anvil:on-dom:click="self.dish_click"><span class="bb-emoji" aria-hidden="true">🍽️</span><span anvil:dom-node="dish_text">Today's Daily Dish</span></button>
-      <p class="g-note" anvil:name="guest_note">An account saves your progress and puts you on the leaderboards.</p>
+<div class="bb g-landing nd-bb-land">
+  <section class="nd-bb-hero">
+    <div class="nd-bb-slot" anvil:dom-node="slot"></div>
+    <div class="nd-bb-herotext">
+      <h1 class="g-logo">Busy <span>Bun</span></h1>
+      <p class="nd-bb-tag">Roll into the steamer to start.</p>
+      <anvil-component type="Button" name="play_button" prop:text="▶ Play" prop:role='["bb-btn", "big", "red"]'></anvil-component>
+      <p class="nd-bb-small">Finger, mouse or arrow keys move the bun. Free, no ads, plays offline.</p>
+      <div class="nd-bb-links">
+        <button type="button" class="g-linkbtn" anvil:name="auth_link" anvil:on-dom:click="self.auth_click">Sign in or create an account</button>
+        <button type="button" class="g-linkbtn" anvil:name="out_link" anvil:on-dom:click="self.signout_click">Sign out</button>
+        <button type="button" class="g-linkbtn" anvil:on-dom:click="self.howto_click">How to play</button>
+        <button type="button" class="g-linkbtn" anvil:on-dom:click="self.watch_click">Watch the trailer</button>
+      </div>
     </div>
-    <nav class="g-foot" aria-label="More">
-      <span class="g-watchlink"><button type="button" class="g-linkbtn" anvil:on-dom:click="self.watch_click">▶ Watch the trailer</button> ·</span>
-      <button type="button" class="g-linkbtn" anvil:on-dom:click="self.howto_click">How to play</button> ·
-      <a href="https://prepsto.com/#f/xww6ue9" target="_blank" rel="noopener" data-prepsto-open>Submit feedback</a> ·
-      <a href="#admin">Level builder</a> ·
-      <button type="button" class="g-linkbtn" data-lk-open="overview">Privacy &amp; Terms</button>
-    </nav>
+  </section>
+
+  <section class="nd-bb-band">
+    <div><h2>Sixteen worlds, one hungry bun</h2><p>Run errands for the neighbours, fill up on dumpling meat, bonk the pests and hop into the steamer. 118 levels, from Grandma's kitchen to the dragon's.</p>
+      <p class="nd-bb-links"><a href="#daily" anvil:dom-node="dish_text">Today's Daily Dish</a></p></div>
+    <canvas class="nd-bb-art wide" width="1100" height="420" anvil:dom-node="art_world" aria-hidden="true"></canvas>
+  </section>
+  <section class="nd-bb-band flip">
+    <div><h2>Race a friend's bun</h2><p>Win a level, send a link, and your friend chases your see-through bun around the same kitchen.</p><p class="nd-bb-links"><a href="#race">How races work</a></p></div>
+    <canvas class="nd-bb-art" width="900" height="460" anvil:dom-node="art_race" aria-hidden="true"></canvas>
+  </section>
+  <section class="nd-bb-band">
+    <div><h2>Build your own kitchen</h2><p>Paint the walls, hide the food, let a few ants in. Beat it once yourself and it's ready to send.</p><p class="nd-bb-links"><a href="#maker">Make a level</a></p></div>
+    <canvas class="nd-bb-art" width="900" height="460" anvil:dom-node="art_maker" aria-hidden="true"></canvas>
+  </section>
+  <section class="nd-bb-band flip">
+    <div><h2>One old level, one silly rule</h2><p anvil:dom-node="remix_text">Every Monday a level comes back changed for everybody.</p><p class="nd-bb-links"><a href="#remix">This week's remix</a> <a href="#stickers">Free bun stickers</a></p></div>
+    <canvas class="nd-bb-art" width="900" height="460" anvil:dom-node="art_remix" aria-hidden="true"></canvas>
   </section>
 
   <section class="g-watchsec ytf ytp" id="watch" anvil:dom-node="watch" aria-labelledby="ytp-h">
@@ -70,6 +81,7 @@
     </div>
   </section>
   <footer class="g-footer">
+    <a href="#admin">Level builder</a>
     <a class="fb" href="https://prepsto.com/#f/xww6ue9" target="_blank" rel="noopener" data-prepsto-open><span aria-hidden="true">💬</span> Submit feedback</a>
     <button type="button" class="g-linkbtn" data-lk-open="overview">Privacy &amp; Terms</button>
     <span class="g-org">Contact developer: <a href="https://arkvital.com" target="_blank" rel="noopener">arkvital.com</a> · Parent company: <a href="https://addanapp.com" target="_blank" rel="noopener">addanapp.com</a></span>

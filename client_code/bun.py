@@ -81,6 +81,14 @@ def js(value):
     return window.JSON.parse(json.dumps(value))
 
 
+def js_obj(**values):
+    """A plain JavaScript object that may hold Python functions (callbacks)."""
+    o = window.Object()
+    for k, v in values.items():
+        setattr(o, k, v)
+    return o
+
+
 def _copy(value):
     return json.loads(json.dumps(value))
 
@@ -115,6 +123,15 @@ def _save():
                                  "sync_id": st["sync_id"], "sent": st["sent"], "sent_fin": st["sent_fin"],
                                  "asked": st.get("asked") or {}})
     _keep("current", {"acct": st["acct"], "me": None if st["guest"] else st["me"]})
+
+
+def played_here():
+    """Is somebody signed in, or has the guest on this device played before? (Then the counter's door leads to the map.)"""
+    if state.me():
+        return True
+    prog = (_load("acct:guest") or {}).get("progress") or get(GUEST_KEY) or {}
+    return bool(((prog.get("stats") or {}).get("runs")) or any((v or {}).get("stars", [False])[0]
+                                                                for v in (prog.get("levels") or {}).values()))
 
 
 def cached_me():
@@ -297,6 +314,7 @@ def _view():
     for t in st["journey"]:
         t["postcard"] = (t.get("_postcard") or t.get("postcard")) if t["key"] in found else None
     put("bb.lastHat", st["progress"].get("hat") or "none")
+    put("bb.sign", "Play on" if st["status"].get("clears") else "")
 
 
 # ---------------------------------------------------------------- accounts on this device
@@ -841,6 +859,12 @@ def dish_basics():
     """Today's dish number and twist without the levels (the title screen shows them before the game loads)."""
     d = R.day(today()) or R.day("2026-01-01")
     return {"no": R.dish_no(d), "twist": R.dish_twist(d), "tier": C.DISH_DAYS[d.weekday()][0]}
+
+
+def remix_rule():
+    """This week's remix rule, without the levels (the title screen shows it before the game loads)."""
+    d = R.day(today()) or R.day("2026-12-26")
+    return C.REMIX_RULES[((R.week_of(d) - R.day(C.REMIX["epoch"])).days // 7) % len(C.REMIX_RULES)]
 
 
 def dish_best():

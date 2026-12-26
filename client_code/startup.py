@@ -29,6 +29,10 @@ else:
         legal.refresh_soon()
 from . import lifetime  # one-time unlock: free until the App Secret stripe_secret_key is set
 lifetime.handle_return()
+if window.BB.launched and window.BB.launched.go and not bun.played_here():
+    window.history.replaceState(None, "", "#play/first")  # they rolled through the door while the app was loading
+if router.parse(window.location.hash)[0] not in ("", "landing"):
+    window.BB.endLaunch()
 router.start()
 _html = window.document.documentElement
 if _html is not None:
