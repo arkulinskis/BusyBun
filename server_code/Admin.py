@@ -66,6 +66,8 @@ def clean_data(d):
     if not isinstance(d, dict):
         raise ValueError("Level data must be an object.")
     w, h = int(d.get("w")), int(d.get("h"))
+    if not (1 <= w <= 400 and 1 <= h <= 400):   # before anything is built in that size
+        raise ValueError("That level is too big.")
     tiles = [str(r)[:w].ljust(w, ".") for r in (d.get("tiles") or [])][:h]
     while len(tiles) < h:
         tiles.append("." * w)
