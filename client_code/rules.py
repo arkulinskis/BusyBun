@@ -360,7 +360,8 @@ def apply_finish(p, lv, jr, result, today):
     t = max(3.0, min(t, 24 * 3600.0))
     all_items = all(picked.get(k, 0) >= n for k, n in tot["items"].items())
     stars = [True, all_items, t <= float(data.get("par") or 60)]
-    rec: dict = p["levels"].get(key) or {"stars": [False, False, False], "best": None, "chop": False, "clears": 0}
+    rec_: dict = p["levels"].get(key) or {"stars": [False, False, False], "best": None, "chop": False, "clears": 0}
+    rec = rec_
     first_clear = not rec["stars"][0]
     new_stars = [i for i in range(3) if stars[i] and not rec["stars"][i]]
     rec["stars"] = [rec["stars"][i] or stars[i] for i in range(3)]
@@ -764,7 +765,8 @@ def diff(base, cur):
         if n:
             d["stats"][k] = n
     for k, rec in c["levels"].items():
-        old: dict = b["levels"].get(k) or {"stars": [False, False, False], "best": None, "chop": False, "clears": 0}
+        old_: dict = b["levels"].get(k) or {"stars": [False, False, False], "best": None, "chop": False, "clears": 0}
+        old = old_
         ch = {"stars": [rec["stars"][i] and not old["stars"][i] for i in range(3)],
               "best": rec["best"] if rec["best"] is not None and (old["best"] is None or rec["best"] < old["best"]) else None,
               "chop": rec["chop"] and not old["chop"], "clears": max(0, rec["clears"] - old["clears"])}
@@ -838,7 +840,8 @@ def merge(p, d):
         if k in p["stats"]:
             p["stats"][k] += max(0, _int(n, 0, 10 ** 6))
     for k, ch in (d.get("levels") or {}).items():
-        rec: dict = p["levels"].get(k) or {"stars": [False, False, False], "best": None, "chop": False, "clears": 0}
+        rec_: dict = p["levels"].get(k) or {"stars": [False, False, False], "best": None, "chop": False, "clears": 0}
+        rec = rec_
         st = ch.get("stars") or []
         rec["stars"] = [rec["stars"][i] or (bool(st[i]) if i < len(st) else False) for i in range(3)]
         b = ch.get("best")
